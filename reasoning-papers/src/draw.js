@@ -531,7 +531,7 @@ RP.D = (function () {
     const P = (x, y, z) => [(x - y) * c, (x + y) * h - z * s];
     let pts = [];
     for (const { p: [x, y, z] } of all) for (const d of [[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]]) pts.push(P(x + d[0], y + d[1], z + d[2]));
-    const pad = 4, minx = Math.min(...pts.map(q => q[0])) - pad, miny = Math.min(...pts.map(q => q[1])) - pad;
+    const pad = o.arrow ? 14 : 4, minx = Math.min(...pts.map(q => q[0])) - pad, miny = Math.min(...pts.map(q => q[1])) - pad;
     const maxx = Math.max(...pts.map(q => q[0])) + pad, maxy = Math.max(...pts.map(q => q[1])) + pad;
     const Q = (x, y, z) => { const q = P(x, y, z); return [q[0] - minx, q[1] - miny]; };
     let out = '';
@@ -550,6 +550,12 @@ RP.D = (function () {
       out += poly([Q(x, y, z + 1), Q(x + 1, y, z + 1), Q(x + 1, y + 1, z + 1), Q(x, y + 1, z + 1)], 'ctop' + k);
       out += poly([Q(x + 1, y, z), Q(x + 1, y + 1, z), Q(x + 1, y + 1, z + 1), Q(x + 1, y, z + 1)], 'cright' + k);
       out += poly([Q(x, y + 1, z), Q(x + 1, y + 1, z), Q(x + 1, y + 1, z + 1), Q(x, y + 1, z + 1)], 'cleft' + k);
+    }
+    if (o.arrow) {   // {from:[x,y,z], to:[x,y,z], label}
+      const a = Q(...o.arrow.from), b = Q(...o.arrow.to);
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+      out += line(a[0], a[1], b[0], b[1], 'arm') + poly([[b[0], b[1]], [b[0] - ux * 2.6 - uy * 1.4, b[1] - uy * 2.6 + ux * 1.4], [b[0] - ux * 2.6 + uy * 1.4, b[1] - uy * 2.6 - ux * 1.4]], 'fillk');
+      if (o.arrow.label) out += txt(a[0] - ux * 4, a[1] - uy * 4 + 1.3, o.arrow.label, { size: 3.6, bold: true });
     }
     return svg(maxx - minx, maxy - miny, out);
   }
