@@ -604,7 +604,7 @@ RP.D = (function () {
   function digital(o, A) {
     const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
     const k = (o.size || 1), w = 7 * k, hh = 12 * k, t = 1.25 * k, gap = 2.4 * k;
-    const show = !o.ans || (A && A.show), cls = o.ans ? 'segA' : 'seg';
+    const show = !o.ans || (A && A.show), cls = o.ans ? 'segA' : 'dseg';
     const h = o.mode === '12' ? ((o.h % 12) || 12) : o.h;
     const hs = o.mode === '12' ? String(h).padStart(2, ' ') : String(h).padStart(2, '0'), ms = String(o.m).padStart(2, '0');
     const digit = (x, y, ch) => {
