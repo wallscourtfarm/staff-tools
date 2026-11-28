@@ -39,7 +39,7 @@ RP.add({
   make(R, ctx) {                   // R = seeded random kit; return null to ask for another try
     const n = R.int(12, 99), ans = n * 100;
     return {
-      marks: 1,                    // 1 or 2 (2 = method mark given: set method: true and use A.work)
+      marks: 1,                    // 1, 2 or 3 (2-3 = method marks: set method: true, use A.work, and a guide saying how part marks are given)
       answer: F.n(ans),            // short text/HTML for the mark scheme answer table (required)
       guide: 'Accept 4,500 or 4500.', // optional extra marking guidance
       check: () => ans / 100 === n,

@@ -77,6 +77,7 @@
       const g = [];
       if (q.marks === 2 && q.method) g.push('Award <b>2 marks</b> for the correct answer. Award <b>1 mark</b> for a correct method with no more than one arithmetic error.');
       else if (q.marks === 2) g.push('Award <b>2 marks</b> for a fully correct answer.');
+      else if (q.marks === 3 && !q.guide) g.push('Award <b>3 marks</b> for a fully correct answer.');
       if (q.guide) g.push(q.guide);
       const t = TOPIC[q.topic];
       g.push(`<span style="color:#666">Assesses: ${t ? esc((t.code ? t.code + ' ' : '') + t.text) : q.topic}</span>`);
