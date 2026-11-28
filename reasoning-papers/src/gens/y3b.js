@@ -1379,7 +1379,8 @@
     id: 'Y3_NC_08.missing-side', topics: ['Y3_NC_08'], level: 3,
     make(R) {
       const l = R.int(5, 12), w = R.int(2, l - 1), P = 2 * (l + w);
-      const fig = D.shape({ pts: [[0, 0], [60, 0], [60, 30], [0, 30]], labels: [`${l} cm`, '?'], right: [0, 1, 2, 3] });
+      const h = Math.max(12, Math.round(48 * w / l));
+      const fig = D.shape({ pts: [[0, 0], [48, 0], [48, h], [0, h]], labels: [`${l} cm`, '?'], right: [0, 1, 2, 3] });
       return {
         marks: 2, method: true, answer: `${w} cm`,
         guide: `Award 1 mark for ${P} ${F.minus} ${2 * l} = ${2 * w} with a later slip.`,

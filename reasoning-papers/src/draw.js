@@ -456,7 +456,7 @@ RP.D = (function () {
     if (name === 'sqpyramid') {
       const w = s0, h = s0 * 0.9, d = s0 * 0.3, apex = [2 + w / 2 + d / 2, 2];
       const b = [[2, 2 + h], [2 + w, 2 + h], [2 + w + d, 2 + h - d], [2 + d, 2 + h - d]];
-      s += pline([b[3], b[0], b[1], b[2]], 'thin') + line(...b[2], ...b[3], hid) + line(...apex, ...b[0]) + line(...apex, ...b[1]) + line(...apex, ...b[2]) + line(...apex, ...b[3], hid);
+      s += pline([b[0], b[1], b[2]], 'thin') + line(...b[3], ...b[0], hid) + line(...b[2], ...b[3], hid) + line(...apex, ...b[0]) + line(...apex, ...b[1]) + line(...apex, ...b[2]) + line(...apex, ...b[3], hid);
       return svg(w + d + 4, h + 4, s);
     }
     if (name === 'tripyramid') {

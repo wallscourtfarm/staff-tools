@@ -171,7 +171,7 @@ table.qt td.tcell-a { min-width: 18mm; }
 .fig .arm { stroke-width: .5; }
 .fig .pie { stroke: #000; stroke-width: .35; }
 .fig .p0 { fill: #ddd; } .fig .p1 { fill: #bbb; } .fig .p2 { fill: #f2f2f2; } .fig .p3 { fill: #999; } .fig .p4 { fill: #ccc; } .fig .p5 { fill: #eee; }
-.fig .sym { fill: #555; } .fig .symo { fill: none; stroke: #555; stroke-width: .25; stroke-dasharray: .6 .5; }
+.fig .sym, .picto .sym, .key .sym { fill: #555; } .fig .symo, .picto .symo, .key .symo { fill: none; stroke: #555; stroke-width: .25; stroke-dasharray: .6 .5; }
 .fig text.ans, .fig tspan.ans { fill: var(--red); }
 .fig .ansl { stroke: var(--red) !important; stroke-width: .7; }
 .fig .ansf, .fig .fillc { fill: rgba(208,2,27,.28); stroke: var(--red); stroke-width: .5; }
@@ -1056,7 +1056,7 @@ RP.D = (function () {
     if (name === 'sqpyramid') {
       const w = s0, h = s0 * 0.9, d = s0 * 0.3, apex = [2 + w / 2 + d / 2, 2];
       const b = [[2, 2 + h], [2 + w, 2 + h], [2 + w + d, 2 + h - d], [2 + d, 2 + h - d]];
-      s += pline([b[3], b[0], b[1], b[2]], 'thin') + line(...b[2], ...b[3], hid) + line(...apex, ...b[0]) + line(...apex, ...b[1]) + line(...apex, ...b[2]) + line(...apex, ...b[3], hid);
+      s += pline([b[0], b[1], b[2]], 'thin') + line(...b[3], ...b[0], hid) + line(...b[2], ...b[3], hid) + line(...apex, ...b[0]) + line(...apex, ...b[1]) + line(...apex, ...b[2]) + line(...apex, ...b[3], hid);
       return svg(w + d + 4, h + 4, s);
     }
     if (name === 'tripyramid') {
@@ -4298,6 +4298,2186 @@ if (typeof module !== 'undefined') module.exports = RP;
   });
 })();
 
+/* Year 3, more question types (set A): Number and Place Value, Number Facts.
+ * Added so each topic has at least six different kinds of question. See src/GENERATORS.md.
+ */
+(function () {
+  const { F, D } = RP;
+  const add = RP.add;
+  const T = F.times, V = F.div, M = F.minus;
+
+  /* ---------- helpers ---------- */
+  const range = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+  const sum = a => a.reduce((x, y) => x + y, 0);
+  const count = (h, re) => (h.match(re) || []).length;
+  const rightIdx = flags => flags.map((v, i) => v ? i : -1).filter(i => i >= 0);
+  const gap = '&nbsp;&nbsp;&nbsp;&nbsp;';
+  // two things side by side
+  const side = (l, r) => `<div style="display:flex;gap:10mm;align-items:center;justify-content:center;margin-top:2mm"><div style="flex:0 0 auto">${l}</div><div style="flex:0 0 auto">${r}</div></div>`;
+
+  /* ====================== Y3_004 10 tens = 1 hundred ====================== */
+
+  // picture of hundred squares and ten sticks: how many tens altogether
+  add({
+    id: 'Y3_004.blocks', topics: ['Y3_004'], level: 1,
+    make(R) {
+      const h = R.int(2, 5), t = R.int(1, 9), ans = h * 10 + t, u = 1.9;
+      let s = '', x = 1;
+      for (let i = 0; i < h; i++) {
+        s += D.box(x, 1, 10 * u, 10 * u, 'b10');
+        for (let k = 1; k < 10; k++) s += D.line(x + k * u, 1, x + k * u, 1 + 10 * u, 'b10l') + D.line(x, 1 + k * u, x + 10 * u, 1 + k * u, 'b10l');
+        x += 10 * u + 3;
+      }
+      x += 2;
+      for (let i = 0; i < t; i++) {
+        s += D.box(x, 1, u, 10 * u, 'b10');
+        for (let k = 1; k < 10; k++) s += D.line(x, 1 + k * u, x + u, 1 + k * u, 'b10l');
+        x += u + 1.7;
+      }
+      const fig = D.svg(x + 1, 10 * u + 2, s);
+      return {
+        marks: 1, answer: `${ans} tens`,
+        check: () => count(fig, /width="19" height="19" class="b10"/g) * 10 + count(fig, /width="1\.9" height="19" class="b10"/g) === ans,
+        body: A => `<p>Each large square is worth <b>100</b>. Each stick is worth <b>10</b>.</p>${fig}<p>How many <b>tens</b> are the blocks worth altogether?</p>${A.box(ans, { unit: 'tens', w: 24 })}`,
+      };
+    },
+  });
+
+  // match "37 tens" to 370
+  add({
+    id: 'Y3_004.match', topics: ['Y3_004'], level: 1,
+    make(R) {
+      const [a, b] = R.ints(2, 1, 9);
+      const tens = R.shuffle([a * 10, a * 10 + b, b * 10, b * 10 + a]);
+      const shown = R.shuffle(tens.map(k => k * 10));
+      const pairs = tens.map((k, i) => [i, shown.indexOf(k * 10)]);
+      const left = tens.map(k => `${k} tens`);
+      return {
+        marks: 1, answer: tens.map((k, i) => `${left[i]} → ${F.n(k * 10)}`).join('; '), guide: 'All four lines correct for the mark.',
+        check: () => pairs.every(([i, j]) => shown[j] / 10 === parseInt(left[i], 10)) && new Set(shown).size === 4,
+        body: A => `<p>Draw a line to match each amount to the number that is equal to it.</p>${A.match(left, shown.map(v => F.n(v)), pairs)}`,
+      };
+    },
+  });
+
+  // two-step: packs of 10 still needed
+  add({
+    id: 'Y3_004.packs', topics: ['Y3_004'], level: 3,
+    make(R) {
+      const need = R.int(21, 68), have = R.int(8, need - 5), more = need - have, n = need * 10;
+      if (need % 10 === 0) return null;
+      const c = R.pick([
+        { who: 'A school', item: 'pencils', box: 'packs' },
+        { who: 'A shop', item: 'balloons', box: 'bags' },
+        { who: 'A baker', item: 'candles', box: 'boxes' },
+        { who: 'A farmer', item: 'bean plants', box: 'trays' },
+        { who: 'A club', item: 'badges', box: 'boxes' },
+      ]);
+      return {
+        marks: 2, method: true, answer: `${more} ${c.box}`,
+        guide: `Award 1 mark for a correct method with one error, e.g. finding that ${F.n(n)} is ${need} tens.`,
+        check: () => have * 10 + more * 10 === n && more > 0,
+        body: A => `<p>${c.who} needs <b>${F.n(n)}</b> ${c.item}.</p><p>The ${c.item} come in ${c.box} of <b>10</b>.</p><p>${c.who.replace(/^A /, 'The ')} has <b>${have}</b> ${c.box} already.</p><p>How many <b>more</b> ${c.box} are needed?</p>${A.work(`${F.n(n)} is ${need} tens, so ${need} ${c.box}. ${need} ${M} ${have} = ${more}`, 24)}${A.box(more, { unit: c.box, w: 24 })}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_006 3-digit numbers on a number line ====================== */
+
+  // nearer to which multiple of 100
+  add({
+    id: 'Y3_006.nearer', topics: ['Y3_006'], level: 2,
+    make(R) {
+      const lo = R.int(1, 8) * 100, k = R.int(11, 89), n = lo + k, hi = lo + 100;
+      if (k % 10 === 0 || Math.abs(k - 50) < 5) return null;
+      const up = k > 50, near = up ? hi : lo, far = up ? lo : hi;
+      const d1 = Math.abs(n - near), d2 = Math.abs(n - far);
+      return {
+        marks: 1, answer: F.n(near),
+        guide: `Award the mark for ${F.n(near)} circled with a reason, e.g. ${F.n(n)} is ${up ? 'more' : 'less'} than halfway (${F.n(lo + 50)}), or it is only ${d1} away.`,
+        check: () => Math.round(n / 100) * 100 === near && d1 < d2 && d1 + d2 === 100,
+        body: A => `<p>Is <b>${F.n(n)}</b> nearer to ${F.n(lo)} or to ${F.n(hi)}? Circle your answer.</p>${D.numberLine({ width: 140, min: lo, max: hi, minor: 10, major: 100, marks: [{ v: n, ans: true }] }, A)}${A.circle([F.n(lo), F.n(hi)], up ? 1 : 0)}<p>Explain how you know.</p>${A.explain(`${F.n(n)} is ${d1} away from ${F.n(near)} but ${d2} away from ${F.n(far)}.`, 2)}`,
+      };
+    },
+  });
+
+  // estimate an arrow on a 0 to 1,000 line
+  add({
+    id: 'Y3_006.estimate', topics: ['Y3_006'], level: 2,
+    make(R) {
+      // four numbers at least 200 apart, from 110 to 950
+      const slack = R.ints(4, 0, 24).sort((a, b) => a - b);
+      const opts = R.shuffle(slack.map((x, i) => 110 + 200 * i + 10 * x));
+      const v = R.pick(opts), idx = opts.indexOf(v);
+      if (Math.abs(v - 500) < 40) return null;
+      const fig = D.numberLine({ width: 148, min: 0, max: 1000, minor: 500, major: 1000, labels: [0, 1000], marks: [{ v, text: '' }] });
+      return {
+        marks: 1, answer: F.n(v),
+        check: () => {
+          // read the arrow tip off the drawing (the line runs from 8 mm to 140 mm)
+          const tip = +fig.match(/<polygon points="[^"]* ([\d.]+),[\d.]+"/)[1], read = (tip - 8) / 132 * 1000;
+          const near = opts.slice().sort((a, b) => Math.abs(a - read) - Math.abs(b - read))[0];
+          return near === opts[idx] && Math.abs(near - read) < 1;
+        },
+        body: A => `<p>Here is a number line.</p>${fig}<p>Which number is the arrow <b>most likely</b> to be pointing to? Circle it.</p>${A.circle(opts.map(o => F.n(o)), idx)}`,
+      };
+    },
+  });
+
+  // which letter shows each number
+  add({
+    id: 'Y3_006.letters', topics: ['Y3_006'], level: 2,
+    make(R) {
+      const lo = R.int(1, 8) * 100;
+      const ks = R.ints(4, 1, 9).sort((a, b) => a - b);
+      const vals = ks.map(k => lo + k * 10), L = ['A', 'B', 'C', 'D'];
+      const ask = R.sample([0, 1, 2, 3], 3);
+      const fig = D.numberLine({ width: 148, min: lo, max: lo + 100, minor: 10, major: 100, marks: vals.map((v, i) => ({ v, text: L[i] })) });
+      return {
+        marks: 1, answer: ask.map(i => `${F.n(vals[i])}: ${L[i]}`).join(', '), guide: 'All three correct for the mark.',
+        check: () => ask.every(i => {
+          const x = +fig.match(new RegExp(`<text x="([\\d.]+)"[^>]*>${L[i]}</text>`))[1];
+          return Math.round(lo + (x - 8) / 132 * 100) === vals[i];
+        }) && new Set(vals).size === 4,
+        body: A => `<p>The arrows on this number line are marked A, B, C and D.</p>${fig}<p>Write the letter of the arrow that points to each number.</p>${A.table([['Letter', ...ask.map(i => ({ a: L[i] }))]], { head: ['Number', ...ask.map(i => F.n(vals[i]))], rowHead: true })}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_007 scales in 50s, 25s, 20s, 10s ====================== */
+
+  // shade a jug to a level
+  add({
+    id: 'Y3_007.draw-level', topics: ['Y3_007'], level: 2,
+    make(R) {
+      const step = R.pick([50, 25, 20, 10]);
+      const max = R.pick({ 50: [300, 400, 500], 25: [200, 300], 20: [200, 300], 10: [100, 200] }[step]);
+      const v = R.int(1, max / step - 1) * step;
+      if (v % 100 === 0) return null;
+      const below = Math.floor(v / 100) * 100, jumps = (v - below) / step;
+      return {
+        marks: 1, answer: `Shaded up to ${v} ml`,
+        guide: `The top of the water should be ${F.pl(jumps, 'small mark')} above ${below}.`,
+        check: () => v % step === 0 && v > 0 && v < max && below + jumps * step === v,
+        body: A => `<p>Shade the jug to show <b>${v} ml</b> of water.</p>${D.scale({ max, major: 100, minor: step, level: v, ansLevel: true, unit: 'ml', height: 62 }, A)}`,
+      };
+    },
+  });
+
+  // read a bar chart with a stepped scale and find a difference
+  add({
+    id: 'Y3_007.chart', topics: ['Y3_007'], level: 2,
+    make(R) {
+      const minor = R.pick([50, 25, 20]), max = minor === 50 ? 300 : 200;
+      const ks = R.ints(4, 1, max / minor), vals = ks.map(k => k * minor);
+      const [i, j] = R.sample([0, 1, 2, 3], 2);
+      const big = vals[i] > vals[j] ? i : j, small = big === i ? j : i;
+      if (vals[i] % 100 === 0 && vals[j] % 100 === 0) return null;
+      if (vals[big] - vals[small] < 2 * minor) return null;
+      const diff = vals[big] - vals[small];
+      const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+      const c = R.pick([
+        { title: 'Cans collected', thing: 'cans', verb: 'were collected' },
+        { title: 'Cups of juice sold', thing: 'cups of juice', verb: 'were sold' },
+        { title: 'Visitors to a farm', thing: 'visitors', verb: 'came', q: 'visitors came to the farm' },
+        { title: 'Books borrowed', thing: 'books', verb: 'were borrowed' },
+      ]);
+      const ask = c.q || `${c.thing} ${c.verb}`;
+      const fig = D.barChart({ cats: days, vals, step: 100, minor, max, title: c.title, width: 120, height: 40 });
+      return {
+        marks: 1, answer: F.n(diff),
+        check: () => {
+          const h = [...fig.matchAll(/height="([\d.]+)" class="bar"/g)].map(m => Math.round(+m[1] / 40 * max));
+          return h.length === 4 && h[big] - h[small] === diff && diff > 0;
+        },
+        body: A => `${fig}<p>How many <b>more</b> ${ask} on ${days[big]} than on ${days[small]}?</p>${A.box(diff, { w: 24 })}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_008 facts that cross 10 ====================== */
+
+  // two jumps through 10 on an empty number line
+  add({
+    id: 'Y3_008.bridge', topics: ['Y3_008'], level: 2,
+    make(R) {
+      const sub = R.chance(0.5);
+      let start, b, end;
+      if (sub) { start = R.int(11, 17); b = R.int(start - 9, 9); end = start - b; }
+      else { start = R.int(4, 9); b = R.int(11 - start, 9); end = start + b; }
+      const j1 = Math.abs(10 - start), j2 = b - j1, op = sub ? M : '+';
+      if (j1 < 1 || j2 < 1) return null;
+      return {
+        marks: 1, answer: `${op}${j1}, ${op}${j2}, answer ${end}`, guide: 'All three numbers needed for the mark.',
+        check: () => (sub ? start - j1 === 10 && 10 - j2 === end : start + j1 === 10 && 10 + j2 === end) && j1 + j2 === b,
+        body: A => {
+          const y = 24, xs = sub ? [122, 72, 22] : [22, 72, 122];   // start, ten, end
+          let s = D.line(8, y, 142, y, 'nl');
+          xs.forEach(x => s += D.line(x, y - 2.5, x, y + 2.5, 'arm'));
+          [[xs[0], xs[1], j1], [xs[1], xs[2], j2]].forEach(([p, q, j]) => {
+            const mid = (p + q) / 2, dir = q > p ? 1 : -1;
+            s += `<path d="M${p},${y - 3} Q${mid},${y - 17} ${q},${y - 3}" class="thin"/>`;
+            s += D.poly([[q, y - 3], [q - dir * 3.4, y - 3.8], [q - dir * 1.6, y - 6.4]], 'fillk');
+            s += D.txt(mid - 8.5, 6.6, op, { size: 5 }) + D.box(mid - 5, 1, 14, 8);
+            if (A.show) s += D.txt(mid + 2, 6.6, j, { size: 4.4, cls: 'ans', bold: true });
+          });
+          s += D.txt(xs[0], y + 8.5, start, { size: 4.4 }) + D.txt(xs[1], y + 8.5, 10, { size: 4.4 });
+          s += D.box(xs[2] - 7, y + 4, 14, 8);
+          if (A.show) s += D.txt(xs[2], y + 9.6, end, { size: 4.4, cls: 'ans', bold: true });
+          return `<p>Work out <b>${start} ${op} ${b}</b> by jumping to 10 first.</p><p>Write the missing numbers in the boxes.</p>${D.svg(150, 38, s)}`;
+        },
+      };
+    },
+  });
+
+  // match calculations with the same answer
+  add({
+    id: 'Y3_008.match', topics: ['Y3_008'], level: 2,
+    make(R) {
+      const sub = R.chance(0.5);
+      const answers = R.sample(sub ? range(3, 9) : range(11, 16), 4);
+      const all = v => sub
+        ? range(11, 18).filter(a => a - v >= 2 && a - v <= 9 && a - v > a - 10).map(a => [a, a - v])
+        : range(2, 9).filter(a => v - a >= a && v - a <= 9).map(a => R.chance(0.5) ? [a, v - a] : [v - a, a]);
+      const twos = answers.map(v => R.sample(all(v), 2));
+      if (twos.some(t => t.length < 2)) return null;
+      const text = p => `${p[0]} ${sub ? M : '+'} ${p[1]}`;
+      const val = p => sub ? p[0] - p[1] : p[0] + p[1];
+      const order = R.shuffle([0, 1, 2, 3]);
+      if (order.every((v, i) => v === i)) return null;
+      const left = twos.map(t => text(t[0])), right = order.map(i => text(twos[i][1]));
+      const pairs = answers.map((_, i) => [i, order.indexOf(i)]);
+      return {
+        marks: 1, answer: pairs.map(([i, j]) => `${left[i]} → ${right[j]}`).join('; '), guide: 'All four lines correct for the mark.',
+        check: () => pairs.every(([i, j]) => val(twos[i][0]) === val(twos[order[j]][1])) && new Set(twos.map(t => val(t[0]))).size === 4,
+        body: A => `<p>Draw a line to match each ${sub ? 'subtraction' : 'addition'} to another one with the <b>same answer</b>.</p>${A.match(left, right, pairs)}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_009 2, 4, 5, 8 and 10 times tables ====================== */
+
+  // sort numbers into a Venn diagram of multiples
+  add({
+    id: 'Y3_009.sort', topics: ['Y3_009'], level: 2,
+    make(R) {
+      const [a, b] = R.pick([[4, 5], [4, 10], [8, 5], [2, 5], [8, 10]]);
+      const table = t => range(2, 12).map(k => k * t);
+      const onlyA = table(a).filter(x => x % b !== 0), onlyB = table(b).filter(x => x % a !== 0);
+      const both = range(2, 96).filter(x => x % a === 0 && x % b === 0 && x <= 12 * Math.max(a, b) && x <= 80);
+      const none = range(11, 59).filter(x => x % a !== 0 && x % b !== 0);
+      const regions = [[R.pick(onlyA)], [R.pick(both)], [R.pick(onlyB)], [R.pick(none)]];
+      const extra = R.pick([0, 2, 3]), pool = [onlyA, both, onlyB, none][extra];
+      regions[extra].push(R.pick(pool.filter(x => x !== regions[extra][0])));
+      const [la, lm, lb, ln] = regions.map(r => r.sort((x, y) => x - y));
+      const nums = R.shuffle(regions.flat());
+      if (new Set(nums).size !== nums.length) return null;
+      return {
+        marks: 2, answer: `Only multiples of ${a}: ${la.join(', ')}. Both: ${lm.join(', ')}. Only multiples of ${b}: ${lb.join(', ')}. Outside: ${ln.join(', ')}`,
+        guide: 'Award 2 marks for all five numbers in the correct places, 1 mark for three or four correct.',
+        check: () => nums.every(x => {
+          const ina = x / a === Math.floor(x / a), inb = x / b === Math.floor(x / b);
+          return (ina && inb ? lm : ina ? la : inb ? lb : ln).includes(x);
+        }),
+        body: A => `<p>Write each number in the correct place on the sorting diagram.</p><div class="sent c">${nums.join(gap)}</div>${D.venn({ labels: [`Multiples of ${a}`, `Multiples of ${b}`], a: la, both: lm, b: lb, none: ln, ans: true }, A)}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_010 facts ten times bigger ====================== */
+
+  // groups of ten sticks
+  add({
+    id: 'Y3_010.sticks', topics: ['Y3_010'], level: 1,
+    make(R) {
+      const g = R.int(2, 4), k = R.int(2, 5), tens = g * k, n = tens * 10;
+      const gw = k * 4.6 + 4;
+      let s = '';
+      for (let i = 0; i < g; i++) {
+        const ox = 1 + i * (gw + 5);
+        s += `<rect x="${D.r2(ox)}" y="1" width="${D.r2(gw)}" height="28" rx="5" class="grp"/>`;
+        for (let j = 0; j < k; j++) {
+          const x = ox + 3.2 + j * 4.6;
+          s += D.box(x, 5, 2, 20, 'b10');
+          for (let m = 1; m < 10; m++) s += D.line(x, 5 + 2 * m, x + 2, 5 + 2 * m, 'b10l');
+        }
+      }
+      const fig = D.svg(g * (gw + 5), 30, s);
+      return {
+        marks: 1, answer: `${tens} and ${F.n(n)}`, guide: 'Both numbers needed for the mark.',
+        check: () => count(fig, /class="b10"/g) === tens && count(fig, /class="grp"/g) === g && count(fig, /class="b10"/g) * 10 === n,
+        body: A => `<p>Each stick is worth <b>10</b>.</p>${fig}<p>Complete the number sentences.</p><div class="sent c">${g} ${T} ${k} tens = ${A.blank(tens, 16)} tens</div><div class="sent c">${g} ${T} ${k * 10} = ${A.blank(n, 18)}</div>`,
+      };
+    },
+  });
+
+  // write the two related subtractions with multiples of ten
+  add({
+    id: 'Y3_010.two-subtractions', topics: ['Y3_010'], level: 2,
+    make(R) {
+      const [a, b] = R.ints(2, 2, 9), s = a + b, who = R.name();
+      const x = a * 10, y = b * 10, z = s * 10;
+      const cards = R.shuffle([x, y, z]);
+      return {
+        marks: 1, answer: `${z} ${M} ${x} = ${y} and ${z} ${M} ${y} = ${x}`, guide: 'Both subtractions needed, in either order.',
+        check: () => z - x === y && z - y === x && x !== y,
+        body: A => {
+          const row = (p, q) => `<div class="sent c">${A.blank(z, 18)} ${M} ${A.blank(p, 18)} = ${A.blank(q, 18)}</div>`;
+          return `<p>${who} knows that <b>${a} + ${b} = ${s}</b>.</p><p>Use this fact to write <b>two different</b> subtractions with these numbers.</p><div class="sent c"><b>${cards.join(gap)}</b></div>${row(x, y)}${row(y, x)}`;
+        },
+      };
+    },
+  });
+
+  /* ====================== 2, 5 and 10 times tables ====================== */
+  const T2510 = 'new_d_gyjsomge_2_mwtavua1';
+
+  // array: one multiplication and one division
+  add({
+    id: T2510 + '.array', topics: [T2510], level: 1,
+    make(R) {
+      const t = R.pick([2, 5, 10]), k = R.int(3, 8), n = t * k;
+      const fig = D.array({ rows: k, cols: t, gap: 5.4, cls: 'shaded' });
+      return {
+        marks: 1, answer: `${k} ${T} ${t} = ${n} and ${n} ${V} ${t} = ${k}`, guide: 'All four numbers needed for the mark.',
+        check: () => count(fig, /<circle/g) === n && n / t === k && n / k === t,
+        body: A => `<p>Here are some counters in rows of ${t}.</p><p>Complete the number sentences to match the picture.</p>${side(fig, `<div class="sent">${A.blank(k)} ${T} ${t} = ${A.blank(n)}</div><div class="sent">${A.blank(n)} ${V} ${t} = ${A.blank(k)}</div>`)}`,
+      };
+    },
+  });
+
+  // function machine
+  add({
+    id: T2510 + '.machine', topics: [T2510], level: 2,
+    make(R) {
+      const t = R.pick([2, 5, 10]), times = R.chance(0.5);
+      const ks = R.ints(4, 2, 12);
+      const ins = ks.map(k => times ? k : k * t), outs = ks.map(k => times ? k * t : k);
+      const sign = times ? T : V;
+      const hideIn = R.int(0, 3), hideOut = R.sample([0, 1, 2, 3].filter(i => i !== hideIn), 2);
+      const answers = [0, 1, 2, 3].flatMap(i => i === hideIn ? [ins[i]] : []).concat([0, 1, 2, 3].filter(i => hideOut.includes(i)).map(i => outs[i]));
+      let s = D.line(8, 9, 46, 9, 'arm') + D.poly([[50, 9], [45, 7], [45, 11]], 'fillk') + D.box(51, 1, 34, 16) + D.txt(68, 11.4, `${sign} ${t}`, { size: 6.5, bold: true });
+      s += D.line(86, 9, 124, 9, 'arm') + D.poly([[128, 9], [123, 7], [123, 11]], 'fillk') + D.txt(27, 6, 'in', { size: 4 }) + D.txt(105, 6, 'out', { size: 4 });
+      const fig = D.svg(136, 18, s);
+      return {
+        marks: 1, answer: `In: ${ins[hideIn]}. Out: ${[0, 1, 2, 3].filter(i => hideOut.includes(i)).map(i => outs[i]).join(' and ')}`,
+        guide: 'All three numbers needed for the mark.',
+        check: () => ins.every((v, i) => times ? outs[i] / t === v : outs[i] * t === v) && answers.length === 3,
+        body: A => `<p>Here is a number machine.</p>${fig}<p>Write the missing numbers in the table.</p>${A.table([
+          ['In', ...ins.map((v, i) => i === hideIn ? { a: v } : v)],
+          ['Out', ...outs.map((v, i) => hideOut.includes(i) ? { a: v } : v)],
+        ], { rowHead: true })}`,
+      };
+    },
+  });
+
+  // use a 10 times fact for a 5 times fact
+  add({
+    id: T2510 + '.half', topics: [T2510], level: 2,
+    make(R) {
+      const k = R.pick([3, 4, 5, 6, 7, 8, 9, 11, 12]), ten = 10 * k, five = 5 * k, who = R.name();
+      return {
+        marks: 1, answer: String(five),
+        guide: `Award the mark for ${five} with an explanation that uses the fact: 5 is half of 10, so halve ${ten} (or two lots of 5 ${T} ${k} make ${ten}).`,
+        check: () => five + five === ten && sum(Array(k).fill(5)) === five,
+        body: A => `<p>${who} knows that <b>10 ${T} ${k} = ${ten}</b>.</p><p>Use this fact to work out 5 ${T} ${k}.</p><div class="sent c">5 ${T} ${k} = ${A.blank(five, 16)}</div><p>Explain how the fact helps you.</p>${A.explain(`5 is half of 10, so 5 ${T} ${k} is half of ${ten}.`, 2)}`,
+      };
+    },
+  });
+
+  /* ====================== counting in 3s and 6s ====================== */
+  const T36 = 'new_d_n8bvzswy_9_mwuwlh5c';
+
+  // circle the numbers in part of a number grid
+  add({
+    id: T36 + '.grid', topics: [T36], level: 2,
+    make(R) {
+      const step = R.pick([3, 6]), rows = step === 3 ? 2 : 3;
+      const r0 = R.int(0, step === 3 ? 2 : 4), first = r0 * 10 + 1;
+      const nums = range(first, first + rows * 10 - 1), hits = nums.filter(n => n % step === 0), who = R.name();
+      return {
+        marks: 1, answer: hits.join(', '), guide: 'All of these circled, and no others, for the mark.',
+        check: () => { const said = range(1, 30).map(i => i * step); return nums.filter(n => said.includes(n)).join() === hits.join() && hits.length >= 3; },
+        body: A => `<p>${who} counts in <b>${step}s</b> from 0.</p><p>Here is part of a number grid. Circle <b>all</b> the numbers in the grid that ${who} will say.</p><table class="qt gat">${range(0, rows - 1).map(r => `<tr>${nums.slice(r * 10, r * 10 + 10).map(n => `<td${A.show && n % step === 0 ? ' class="ringA"' : ''} style="min-width:11mm;height:10mm;padding:1mm">${n}</td>`).join('')}</tr>`).join('')}</table>`,
+      };
+    },
+  });
+
+  // sticks to make triangles or hexagons
+  add({
+    id: T36 + '.shapes', topics: [T36], level: 2,
+    make(R) {
+      const step = R.pick([3, 6]), shape = step === 3 ? 'triangle' : 'hexagon', who = R.name();
+      const [k, j] = R.ints(2, 5, 12), sticks = step * k, used = step * j;
+      const r = step === 3 ? 11 : 9, dx = 30;
+      let s = '', x0 = 2;
+      for (let i = 0; i < 3; i++) {
+        const P = D.regular(step, r, step === 3 ? 0 : 30);
+        for (let m = 0; m < step; m++) {
+          const p = P[m], q = P[(m + 1) % step], at = f => [x0 + p[0] + (q[0] - p[0]) * f, 2 + p[1] + (q[1] - p[1]) * f];
+          s += D.line(...at(0.09), ...at(0.91), 'hand');
+        }
+        x0 += dx;
+      }
+      const fig = D.svg(2 * dx + 2 * r + 4, step === 3 ? 1.5 * r + 4 : 2 * r + 4, s);
+      return {
+        marks: 2, answer: `(a) ${sticks} sticks (b) ${j} ${shape}s`, guide: '1 mark for each part.',
+        check: () => count(fig, /<line/g) === 3 * step && sticks / k === step && sum(Array(j).fill(step)) === used,
+        body: A => `<p>${who} makes ${shape}s with sticks. Each ${shape} uses <b>${step}</b> sticks.</p>${fig}${A.part('a', `How many sticks does ${who} need to make <b>${k}</b> ${shape}s?${A.box(sticks, { unit: 'sticks', w: 22 })}`)}${A.part('b', `${who} uses <b>${used}</b> sticks. How many ${shape}s does ${who} make?${A.box(j, { unit: shape + 's', w: 22 })}`)}`,
+      };
+    },
+  });
+
+  // numbers that both counts say
+  add({
+    id: T36 + '.both', topics: [T36], level: 3,
+    make(R) {
+      const m = R.int(1, 8), lo = 6 * m + R.int(1, 5), hi = 6 * (m + 3) + R.int(1, 5);
+      const both = [1, 2, 3].map(i => 6 * (m + i));
+      const [p, q] = R.names(2);
+      return {
+        marks: 1, answer: both.join(', '), guide: 'All three numbers needed, in any order.',
+        check: () => range(lo + 1, hi - 1).filter(n => n % 3 === 0 && n % 2 === 0).join() === both.join(),
+        body: A => `<p>${p} counts in <b>3s</b> from 0. ${q} counts in <b>6s</b> from 0.</p><p>Write <b>all</b> the numbers between ${lo} and ${hi} that they <b>both</b> say.</p>${A.boxes(both.map(v => [v]), { w: 20 })}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_NC_01 count in 50s and 100s; 10 or 100 more or less ====================== */
+
+  // less / number / more table
+  add({
+    id: 'Y3_NC_01.table', topics: ['Y3_NC_01'], level: 2,
+    make(R) {
+      const d = R.pick([10, 100]);
+      const ns = R.ints(3, 100 + d, 999 - d);
+      if (d === 10 && !ns.some(n => n % 100 >= 90 || n % 100 < 10)) return null;
+      const given = R.shuffle([0, 1, 2]);
+      const rows = ns.map((n, i) => [n - d, n, n + d].map((v, c) => c === given[i] ? v : { a: v }));
+      const ansRows = rows.map(r => r.filter(c => typeof c === 'object').map(c => F.n(c.a)).join(' and '));
+      return {
+        marks: 2, answer: ansRows.join('; '),
+        guide: 'Answers are listed row by row. Award 2 marks for all six correct, 1 mark for four or five correct.',
+        check: () => rows.every(r => { const v = r.map(c => typeof c === 'object' ? c.a : c); return v[1] - v[0] === d && v[2] - v[1] === d && v.every(x => x >= 100 && x <= 999); }),
+        body: A => `<p>Complete the table.</p>${A.table(rows, { head: [`${d} less`, 'Number', `${d} more`] })}`,
+      };
+    },
+  });
+
+  // chain of more / less steps
+  add({
+    id: 'Y3_NC_01.chain', topics: ['Y3_NC_01'], level: 2,
+    make(R) {
+      const steps = R.sample([10, -10, 100, -100], 3);
+      const start = R.int(200, 799);
+      const vals = [start];
+      for (const d of steps) vals.push(vals[vals.length - 1] + d);
+      if (vals.some(v => v < 100 || v > 999)) return null;
+      const given = R.chance(0.7) ? 0 : 3;
+      const lab = d => `${Math.abs(d)} ${d > 0 ? 'more' : 'less'}`;
+      return {
+        marks: 1, answer: vals.filter((_, i) => i !== given).map(v => F.n(v)).join(', '), guide: 'All three numbers needed for the mark.',
+        check: () => vals[3] - vals[0] === sum(steps) && steps.every((d, i) => vals[i + 1] - d === vals[i]),
+        body: A => {
+          let s = '';
+          vals.forEach((v, i) => {
+            const x = 1 + i * 42.5;
+            s += D.box(x, 6, 20, 11);
+            if (i === given) s += D.txt(x + 10, 13.2, F.n(v), { size: 4.8, bold: true });
+            else if (A.show) s += D.txt(x + 10, 13.2, F.n(v), { size: 4.8, bold: true, cls: 'ans' });
+            if (i < 3) s += D.line(x + 22, 11.5, x + 38, 11.5, 'arm') + D.poly([[x + 41, 11.5], [x + 37, 9.8], [x + 37, 13.2]], 'fillk') + D.txt(x + 31, 8.5, lab(steps[i]), { size: 3.5 });
+          });
+          return `<p>Follow the arrows. Write the missing numbers in the boxes.</p>${D.svg(150, 20, s)}`;
+        },
+      };
+    },
+  });
+
+  // boxes of 100 and 50
+  add({
+    id: 'Y3_NC_01.boxes', topics: ['Y3_NC_01'], level: 3,
+    make(R) {
+      const h = R.int(2, 5), f = R.int(2, 7), tot = h * 100 + f * 50;
+      if (tot > 800) return null;
+      const c = R.pick(['straws', 'beads', 'paper clips', 'cubes', 'buttons']);
+      let s = '';
+      for (let i = 0; i < h; i++) s += D.box(1 + i * 27, 1, 24, 18, 'shape') + D.txt(13 + i * 27, 12, '100', { size: 5.5, bold: true });
+      for (let i = 0; i < f; i++) s += D.box(1 + i * 20, 23, 17, 13, 'bx') + D.txt(9.5 + i * 20, 31.2, '50', { size: 4.8, bold: true });
+      const fig = D.svg(Math.max(h * 27, f * 20), 37, s);
+      return {
+        marks: 2, method: true, answer: `${F.n(tot)} ${c}`,
+        guide: `Award 1 mark for a correct method with one error, e.g. finding ${h * 100} from the large boxes and ${f * 50} from the small boxes.`,
+        check: () => count(fig, />100</g) * 100 + count(fig, />50</g) * 50 === tot,
+        body: A => `<p>Each large box holds <b>100</b> ${c}. Each small box holds <b>50</b> ${c}.</p>${fig}<p>How many ${c} are there altogether?</p>${A.work(`Large boxes: ${h * 100}. Small boxes: ${f * 50}. ${h * 100} + ${f * 50} = ${F.n(tot)}`, 18)}${A.box(tot, { unit: c, w: 24 })}`,
+      };
+    },
+  });
+
+  /* ====================== Y3_NC_02 compare and order numbers to 1,000 ====================== */
+
+  // order data from a table
+  add({
+    id: 'Y3_NC_02.table-order', topics: ['Y3_NC_02'], level: 2,
+    make(R) {
+      const [x, y, z] = R.ints(3, 1, 9);
+      const pool = [[x, y, z], [x, z, y], [y, x, z], [y, z, x], [z, x, y], [z, y, x]].map(p => +p.join(''));
+      const vals = R.sample(pool, 4), names = R.names(4);
+      const c = R.pick([
+        { intro: 'Four children play a game. The table shows their points.', head: 'Points', ask: 'starting with the <b>most</b> points', desc: true },
+        { intro: 'Four children do a sponsored walk. The table shows how many steps they take.', head: 'Steps', ask: 'starting with the <b>fewest</b> steps', desc: false },
+        { intro: 'Four children collect shells. The table shows how many they have.', head: 'Shells', ask: 'starting with the <b>most</b> shells', desc: true },
+        { intro: 'Four children throw a bean bag. The table shows how far it goes, in centimetres.', head: 'Distance (cm)', ask: 'starting with the <b>shortest</b> throw', desc: false },
+      ]);
+      const order = [0, 1, 2, 3].sort((a, b) => c.desc ? vals[b] - vals[a] : vals[a] - vals[b]);
+      return {
+        marks: 1, answer: order.map(i => names[i]).join(', '), guide: 'All four names in the correct order for the mark.',
+        check: () => order.every((v, i) => i === 0 || (c.desc ? String(vals[order[i - 1]]) > String(vals[v]) : String(vals[order[i - 1]]) < String(vals[v]))),
+        body: A => `<p>${c.intro}</p>${A.table(names.map((n, i) => [n, F.n(vals[i])]), { head: ['Name', c.head] })}<p>Write the names in order, ${c.ask}.</p>${A.boxes(order.map(i => [names[i]]), { w: 26 })}`,
+      };
+    },
+  });
+
+  // which digits can go in the box
+  add({
+    id: 'Y3_NC_02.missing-digit', topics: ['Y3_NC_02'], level: 3,
+    make(R) {
+      const h = R.int(1, 9), t = R.int(1, 8), u = R.int(0, 9), o = R.intNot(0, 9, [u]), n = h * 100 + t * 10 + u;
+      const greater = R.chance(0.5);
+      const ok = range(0, 9).map(d => { const m = h * 100 + d * 10 + o; return greater ? m > n : m < n; });
+      const idx = rightIdx(ok);
+      if (idx.length < 2 || idx.length > 7) return null;
+      const sym = greater ? '&gt;' : '&lt;';
+      return {
+        marks: 1, answer: idx.join(', '), guide: 'All of these circled, and no others, for the mark.',
+        check: () => idx.join() === range(0, 9).filter(d => { const m = `${h}${d}${o}`; return greater ? m > String(n) : m < String(n); }).join(),
+        body: A => `<p>A digit is missing from this number.</p><div class="sent c">${h} <span class="ab in" style="min-width:9mm"></span> ${o} &nbsp;${sym}&nbsp; ${F.n(n)}</div><p>Circle <b>all</b> the digits that could go in the box.</p><div class="circles" style="gap:3mm;flex-wrap:nowrap;justify-content:center">${range(0, 9).map(d => `<span class="co${A.show && idx.includes(d) ? ' ring' : ''}">${d}</span>`).join('')}</div>`,
+      };
+    },
+  });
+
+  // explain why a comparison is wrong
+  add({
+    id: 'Y3_NC_02.explain', topics: ['Y3_NC_02'], level: 2,
+    make(R) {
+      const who = R.name(), twoDigit = R.chance(0.5);
+      let small, big, d1, d2, why;
+      if (twoDigit) {
+        d1 = R.int(4, 9); d2 = R.int(1, d1 - 1);
+        small = d1 * 10 + R.int(0, 9); big = d2 * 100 + R.int(0, 99);
+        why = `${F.n(big)} has ${F.pl(d2, 'hundred')}, but ${small} has no hundreds.`;
+      } else {
+        const h1 = R.int(1, 8), h2 = R.int(h1 + 1, 9);
+        d1 = R.int(3, 9); d2 = R.int(0, d1 - 1);
+        if ([d1, d2].some(d => d === h1 || d === h2)) return null;   // keeps "8 is greater than 4" clearly about the ones
+        small = h1 * 100 + R.int(0, 9) * 10 + d1; big = h2 * 100 + R.int(0, 9) * 10 + d2;
+        why = `Compare the hundreds first. ${F.n(big)} has ${F.pl(h2, 'hundred')} and ${F.n(small)} has only ${F.pl(h1, 'hundred')}.`;
+      }
+      return {
+        marks: 1, answer: `No: ${F.n(big)} is greater`,
+        guide: `Award the mark for "no" with a reason about ${twoDigit ? 'the number of digits or the hundreds' : 'the hundreds digits'}.`,
+        check: () => big > small && d1 > d2 && String(small)[twoDigit ? 0 : 2] === String(d1) && String(big)[twoDigit ? 0 : 2] === String(d2),
+        body: A => `<p>${who} says,</p><div class="sent c">"${F.n(small)} is greater than ${F.n(big)} because ${d1} is greater than ${d2}."</div><p>Is ${who} correct? Explain how you know.</p>${A.explain(`No. ${why}`, 2)}`,
+      };
+    },
+  });
+})();
+
+/* Year 3 Fractions: more question types, so every topic has at least six different formats.
+ * See src/GENERATORS.md for the rules. Fractions are kept as whole-number top and bottom [n, d].
+ */
+(function () {
+  const { F, D } = RP;
+  const add = RP.add;
+  const fr = F.frac;
+
+  /* ---------------- helpers ---------------- */
+  const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+  const sent = s => `<div class="sent c">${s}</div>`;
+  const yesNo = (A, yes) => A.tick(['Yes', 'No'], yes ? 0 : 1);
+  const same = (a, b) => a[0] * b[1] === b[0] * a[1];
+
+  // a bar of equal parts; `shaded` on paper and scheme, `ans` shaded only on the scheme
+  function bar(o, A) {
+    const w = o.width || 96, h = o.height || 11, cw = w / o.parts;
+    let s = '';
+    for (let i = 0; i < o.parts; i++) {
+      const cls = (o.shaded || []).includes(i) ? 'shaded' : ((o.ans || []).includes(i) && A && A.show) ? 'ansf' : 'bx';
+      s += D.box(1 + i * cw, 1, cw, h, cls);
+    }
+    return D.svg(w + 2, h + 2, s);
+  }
+  // a fraction written inside a drawing, centred on x, with its middle line at y
+  const svgFrac = (x, y, n, d) => D.txt(x, y - 1.1, n, { size: 3.6 }) + D.line(x - 2.4, y, x + 2.4, y, 'thin') + D.txt(x, y + 3.8, d, { size: 3.6 });
+
+  const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  const PART = { 2: ['half', 'halves'], 3: ['third', 'thirds'], 4: ['quarter', 'quarters'], 5: ['fifth', 'fifths'], 6: ['sixth', 'sixths'], 7: ['seventh', 'sevenths'], 8: ['eighth', 'eighths'], 9: ['ninth', 'ninths'], 10: ['tenth', 'tenths'] };
+  const words = ([n, d]) => `${ONES[n]} ${PART[d][n === 1 ? 0 : 1]}`;
+
+  /* =====================================================================
+   * Y3_015 read and write fractions of a whole
+   * ===================================================================== */
+  add({
+    id: 'Y3_015.words', topics: ['Y3_015'], level: 1,
+    make(R) {
+      const d = R.pick([3, 4, 5, 6, 8, 10]), n = R.int(2, d - 1);
+      const fs = [[n, d]];
+      // a partner with the same top number, one with the same bottom number, and one more
+      const sameTop = range(3, 10).filter(x => x !== d && x > n);
+      if (!sameTop.length) return null;
+      fs.push([n, R.pick(sameTop)]);
+      const m = R.intNot(1, d - 1, [n]);
+      fs.push([m, d]);
+      for (let i = 0; i < 40 && fs.length < 4; i++) {
+        const q = R.int(2, 10), p = R.int(1, Math.min(9, q - 1));
+        if (!fs.some(f => (f[0] === p && f[1] === q) || same(f, [p, q]))) fs.push([p, q]);
+      }
+      if (fs.length < 4 || fs.some((f, i) => fs.some((g, j) => i < j && same(f, g)))) return null;
+      const left = R.shuffle(fs), right = R.shuffle(fs);
+      const pairs = left.map((f, i) => [i, right.indexOf(f)]);
+      return {
+        marks: 1, answer: left.map(f => `${words(f)} = ${f[0]}/${f[1]}`).join('; '), guide: 'All four lines correct for the mark.',
+        check: () => pairs.every(([i, j]) => {
+          const [num, part] = words(left[i]).split(' ');
+          const den = +Object.keys(PART).find(k => PART[k].includes(part));
+          return ONES.indexOf(num) === right[j][0] && den === right[j][1];
+        }) && new Set(pairs.map(p => p[1])).size === 4,
+        body: A => `<p>Draw a line to match each fraction in words to the fraction in numbers.</p>${A.match(left.map(words), right.map(f => fr(...f)), pairs)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_015.which-shapes', topics: ['Y3_015'], level: 2,
+    make(R) {
+      const [n, d] = R.pick([[1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 5], [4, 5], [1, 6], [5, 6], [3, 8], [5, 8]]);
+      const c = 9;
+      // a strip or grid of equal squares; `on` lists the shaded squares
+      const gridShape = (rows, cols, on) => {
+        let s = '', k = 0;
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++, k++) s += D.box(1 + x * c, 1 + y * c, c, c, on.includes(k) ? 'shaded' : 'bx');
+        return D.svg(cols * c + 2, rows * c + 2, s);
+      };
+      // tall strips for 3 and 5 parts, so four shapes fit across the page
+      const layout = k => ({ 4: [2, 2], 6: [3, 2], 8: [4, 2], 9: [3, 3], 10: [5, 2], 12: [4, 3] }[k] || (k <= 3 ? [k, 1] : k === 5 ? [5, 1] : null));
+      const equal = (total, k) => {
+        const L = layout(total);
+        return L ? { fig: gridShape(L[0], L[1], R.sample(range(0, total - 1), k)), v: [k, total], eq: true } : null;
+      };
+      const good1 = { fig: D.fractionCircle({ parts: d, shaded: n, r: 13 }), v: [n, d], eq: true };
+      const good2 = equal(d, n);
+      // wrong 1: the right number of parts, but the parts are not the same size
+      const ws = range(1, d).map(() => R.pick([1, 2, 4]));
+      const tot = ws.reduce((a, b) => a + b, 0), on = R.sample(range(0, d - 1), n);
+      const part = on.reduce((a, i) => a + ws[i], 0);
+      if (Math.max(...ws) / Math.min(...ws) < 2 || Math.abs(part / tot - n / d) < 0.1) return null;
+      let s = '', y = 1;
+      ws.forEach((w, i) => { const h = 44 * w / tot; s += D.box(1, y, 18, h, on.includes(i) ? 'shaded' : 'bx'); y += h; });
+      const uneven = { fig: D.svg(20, 46, s), v: [part, tot], eq: false };
+      // wrong 2: the unshaded part is the fraction, or the numbers are used as shaded and unshaded
+      const others = [];
+      if (2 * n !== d) others.push(equal(d, d - n));
+      if (layout(n + d) && n + d !== 7) others.push(equal(n + d, n));
+      const pool = others.filter(Boolean);
+      if (!good2 || !pool.length) return null;
+      const shapes = R.shuffle([good1, good2, uneven, R.pick(pool)]);
+      const right = shapes.map((x, i) => (x === good1 || x === good2) ? i : -1).filter(i => i >= 0);
+      return {
+        marks: 1, answer: right.map(i => ['first', 'second', 'third', 'fourth'][i]).join(' and ') + ' shapes', guide: 'Both correct shapes ticked and no others.',
+        check: () => shapes.every((x, i) => (x.eq && x.v[0] * d === n * x.v[1]) === right.includes(i)) && right.length === 2,
+        body: A => `<p>Tick the <b>two</b> shapes that have ${fr(n, d)} shaded.</p><div style="display:flex;justify-content:space-around;align-items:flex-end;margin-top:2mm">${shapes.map((x, i) => `<div style="display:flex;flex-direction:column;align-items:center;gap:3mm">${x.fig}<span class="tb">${A.show && right.includes(i) ? '<span class="av">✓</span>' : ''}</span></div>`).join('')}</div>`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_015.the-rest', topics: ['Y3_015'], level: 2,
+    make(R) {
+      const d = R.int(6, 10), a = R.int(1, d - 3), b = R.int(1, d - a - 2), rest = d - a - b, who = R.name();
+      if (a < 2 && b < 2) return null;
+      const [thing, bit, bits, c1, c2, c3, verb] = R.pick([
+        ['scarf', 'stripe', 'stripes', 'red', 'blue', 'white', 'is'],
+        ['flag', 'stripe', 'stripes', 'green', 'yellow', 'red', 'is'],
+        ['quilt', 'square', 'squares', 'blue', 'pink', 'white', 'is'],
+        ['garden', 'part', 'parts', 'grass', 'flowers', 'vegetables', 'has'],
+      ]);
+      const garden = thing === 'garden';
+      const s = (k, c) => `${k} ${k === 1 ? bit : bits} ${garden ? (k === 1 ? 'has' : 'have') : (k === 1 ? 'is' : 'are')} ${c}.`;
+      return {
+        marks: 1, answer: fr(rest, d), guide: 'Accept an equivalent fraction.',
+        check: () => rest > 1 && range(1, d).filter(i => i > a + b).length === rest,
+        body: A => `<p>${who}&rsquo;s ${thing} has ${d} equal ${bits}.</p><p>${s(a, c1)} ${s(b, c2)}<br>The rest ${garden ? 'have' : 'are'} ${c3}.</p><p>What fraction of the ${thing} ${verb} ${c3}?</p>${A.box(fr(rest, d), { w: 20 })}`,
+      };
+    },
+  });
+
+  /* =====================================================================
+   * Y3_016 unit fractions of amounts
+   * ===================================================================== */
+  add({
+    id: 'Y3_016.shade-set', topics: ['Y3_016'], level: 1,
+    make(R) {
+      const d = R.pick([2, 3, 4, 5, 6, 8]), k = R.int(2, 6), n = d * k;
+      if (n < 12 || n > 32) return null;
+      const cols = R.pick([6, 7, 8, 9, 10].filter(c => c <= n));
+      const thing = R.pick(['counters', 'circles', 'beads', 'buttons']);
+      const fig = A => {
+        let s = '';
+        for (let i = 0; i < n; i++) s += `<circle cx="${5 + (i % cols) * 9}" cy="${5 + Math.floor(i / cols) * 9}" r="3.3" class="${A.show && i < k ? 'ansf' : 'cnt'}"/>`;
+        return D.svg(cols * 9 + 1, Math.ceil(n / cols) * 9 + 1, s);
+      };
+      return {
+        marks: 1, answer: `Any ${k} ${thing} shaded`, guide: `Any ${k} of the ${n} ${thing}.`,
+        check: () => k * d === n && n % d === 0,
+        body: A => `<p>Shade ${fr(1, d)} of these ${thing}.</p>${fig(A)}`,
+      };
+    },
+  });
+
+  /* =====================================================================
+   * Y3_017 fractions on a number line
+   * ===================================================================== */
+  const ends = v => (v === 0 ? '0' : v === 1 ? '1' : '');
+  add({
+    id: 'Y3_017.letters', topics: ['Y3_017'], level: 2,
+    make(R) {
+      const d = R.pick([5, 6, 8, 10]), a = R.int(1, d - 1);
+      const b = R.intNot(1, d - 1, [a]);
+      const extra = R.sample(range(1, d - 1).filter(k => k !== a && k !== b), 2);
+      const pts = [a, b, ...extra].sort((x, y) => x - y), L = ['A', 'B', 'C', 'D'];
+      const ask = [a, b];
+      const la = ask.map(k => L[pts.indexOf(k)]);
+      return {
+        marks: 1, answer: la.join(' and '), guide: 'Both letters needed, in this order.',
+        check: () => ask.every((k, i) => pts[L.indexOf(la[i])] === k) && new Set(pts).size === 4,
+        body: A => `<p>Four arrows point to this number line.</p>${D.numberLine({ width: 148, min: 0, max: 1, minor: 1 / d, major: 1, labels: 'ends', fmt: ends, marks: pts.map((k, i) => ({ v: k / d, text: L[i] })) }, A)}<p>Which letter points to each fraction?</p>${sent(ask.map((k, i) => `${fr(k, d)}&nbsp; is at ${A.blank(la[i], 12)}`).join('<span style="display:inline-block;width:14mm"></span>'))}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_017.tick-line', topics: ['Y3_017'], level: 2,
+    make(R) {
+      const d = R.pick([4, 5, 6, 8]), n = R.int(1, d - 1);
+      const good = [n, d];
+      const wrongs = [];
+      if (2 * n !== d) wrongs.push([d - n, d]);
+      if (n + 1 < d) wrongs.push([n + 1, d]);
+      if (n - 1 > 0) wrongs.push([n - 1, d]);
+      wrongs.push([n, d + R.pick([1, 2])]);
+      const pickW = R.sample(wrongs, 2);
+      if (pickW.some(w => same(w, good)) || same(pickW[0], pickW[1])) return null;
+      const lines = R.shuffle([good, ...pickW]), idx = lines.indexOf(good);
+      const fig = A => {
+        let s = '';
+        const x0 = 8, L = 108;
+        lines.forEach(([k, q], i) => {
+          const y = 11 + i * 19;
+          s += D.line(x0 - 2, y, x0 + L + 2, y, 'nl');
+          for (let t = 0; t <= q; t++) { const x = x0 + t * L / q, big = t === 0 || t === q; s += D.line(x, y - (big ? 2.8 : 2), x, y + (big ? 2.8 : 2)); }
+          s += D.txt(x0, y + 7, '0', { size: 3.6 }) + D.txt(x0 + L, y + 7, '1', { size: 3.6 });
+          const ax = x0 + k * L / q;
+          s += D.line(ax, y - 9, ax, y - 1.2) + D.poly([[ax, y - 0.8], [ax - 1.4, y - 3.6], [ax + 1.4, y - 3.6]], 'fillk');
+          s += D.box(130, y - 4, 8, 8);
+          if (A.show && i === idx) s += D.txt(134, y + 2, '✓', { size: 6.5, cls: 'ans', bold: true });
+        });
+        return D.svg(142, 58, s);
+      };
+      return {
+        marks: 1, answer: `The ${['top', 'middle', 'bottom'][idx]} number line`,
+        check: () => lines.filter(([k, q]) => k * d === n * q).length === 1 && lines[idx][0] / lines[idx][1] === n / d,
+        body: A => `<p>Tick the number line where the arrow points to ${fr(n, d)}.</p>${fig(A)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_017.mistake', topics: ['Y3_017'], level: 2,
+    make(R) {
+      const d = R.pick([4, 5, 6, 8, 10]), n = R.int(1, d - 2), who = R.name(), kind = R.int(0, 2);
+      const claim = kind === 0 ? [n, d - 1] : kind === 1 ? [n + 1, d + 1] : [n, d];
+      const right = kind === 2;
+      if (!right && same(claim, [n, d])) return null;
+      const why = right
+        ? `Yes. The line is split into ${d} equal parts and the arrow is ${F.pl(n, 'part')} along from 0.`
+        : `No. The line is split into ${d} equal parts and the arrow is ${F.pl(n, 'part')} along, so it points to ${n}/${d}.`;
+      return {
+        marks: 1, answer: right ? 'Yes, with a reason' : `No: it is ${fr(n, d)}`,
+        guide: right ? `The mark needs "yes" and a reason about ${d} equal parts.` : `The mark needs "no" and a reason: ${n}/${d}, or an explanation that the equal parts must be counted, not the marks.`,
+        check: () => (claim[0] / claim[1] === n / d) === right,
+        body: A => `<p>${who} says the arrow points to ${fr(...claim)}.</p>${D.numberLine({ width: 140, min: 0, max: 1, minor: 1 / d, major: 1, labels: 'ends', fmt: ends, marks: [{ v: n / d }] }, A)}<p>Is ${who} correct? Explain how you know.</p>${yesNo(A, right)}${A.explain(why, 2)}`,
+      };
+    },
+  });
+
+  /* =====================================================================
+   * Y3_018 add and subtract fractions with the same denominator
+   * ===================================================================== */
+  add({
+    id: 'Y3_018.picture', topics: ['Y3_018'], level: 1,
+    make(R) {
+      const d = R.int(5, 10), s = R.int(3, d - 1), b = R.int(1, s - 1), left = s - b;
+      const w = 110, cw = w / d;
+      let g = '';
+      for (let i = 0; i < d; i++) g += D.box(1 + i * cw, 1, cw, 14, i < s ? 'vfill' : 'bx');
+      for (let i = s - b; i < s; i++) g += D.line(1 + i * cw + 1.5, 2.5, 1 + (i + 1) * cw - 1.5, 13.5, 'cross') + D.line(1 + i * cw + 1.5, 13.5, 1 + (i + 1) * cw - 1.5, 2.5, 'cross');
+      const fig = D.svg(w + 2, 16, g);
+      return {
+        marks: 1, answer: `${fr(s, d)} ${F.minus} ${fr(b, d)} = ${fr(left, d)}`, guide: 'All three numbers needed for the mark.',
+        check: () => range(0, d - 1).filter(i => i < s && i < s - b).length === left && left + b === s,
+        body: A => `<p>Some parts of this bar are shaded. Then some shaded parts are crossed out.</p>${fig}<p>Complete the subtraction the picture shows.</p>${sent(`${fr(A.blank(s, 9), d)} &nbsp;${F.minus}&nbsp; ${fr(A.blank(b, 9), d)} &nbsp;=&nbsp; ${fr(A.blank(left, 9), d)}`)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_018.pair', topics: ['Y3_018'], level: 2,
+    make(R) {
+      const d = R.int(7, 12), whole = R.chance(0.4), T = whole ? d : R.int(5, d - 1);
+      const a = R.int(1, Math.floor((T - 1) / 2)), b = T - a;
+      const rest = R.sample(range(1, d - 1).filter(x => x !== a && x !== b), 3);
+      const shown = R.shuffle([a, b, ...rest]);
+      let count = 0;
+      for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) if (shown[i] + shown[j] === T) count++;
+      if (count !== 1) return null;
+      const right = [shown.indexOf(a), shown.indexOf(b)].sort();
+      return {
+        marks: 1, answer: right.map(i => fr(shown[i], d)).join(' and '), guide: 'Both circled and no others.',
+        check: () => shown[right[0]] === T - shown[right[1]] && shown.filter(x => shown.includes(T - x) && T - x !== x).length === 2,
+        body: A => `<p>Circle the <b>two</b> fractions that add together to make ${whole ? '<b>1 whole</b>' : fr(T, d)}.</p>${A.circle(shown.map(x => fr(x, d)), right)}`,
+      };
+    },
+  });
+
+  /* =====================================================================
+   * Y3_NC_04 tenths
+   * ===================================================================== */
+  add({
+    id: 'Y3_NC_04.share', topics: ['Y3_NC_04'], level: 2,
+    make(R) {
+      const k = R.int(2, 9), [one, many] = R.pick([['pizza', 'pizzas'], ['flapjack', 'flapjacks'], ['cake', 'cakes'], ['pancake', 'pancakes'], ['sandwich', 'sandwiches']]);
+      return {
+        marks: 1, answer: fr(k, 10), guide: `Accept an equivalent fraction.`,
+        check: () => Math.abs((k / 10) * 10 - k) < 1e-9 && k < 10,
+        body: A => `<p>10 children share ${k} ${many} equally.</p><p>What fraction of a ${one} does each child get?</p>${A.box(fr(k, 10), { w: 20 })}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_04.true-false', topics: ['Y3_NC_04'], level: 2,
+    make(R) {
+      const k = R.int(2, 9), x = R.int(2, 8), m = R.int(1, 4);
+      const wrongTotal = R.pick([5, 9, 100]);
+      // each family gives [statement, check worked a different way]
+      const fam = [
+        yes => [`${yes ? 10 : wrongTotal} tenths make 1 whole.`, () => ((yes ? 10 : wrongTotal) / 10 === 1) === yes],
+        yes => [`${k} ${F.div} 10 = ${yes ? fr(k, 10) : fr(10, k)}`, () => ((yes ? k / 10 : 10 / k) * 10 === k) === yes],
+        yes => [`When you count up in tenths, ${fr(x + 1, 10)} comes just ${yes ? 'after' : 'before'} ${fr(x, 10)}.`, () => (yes ? x + 1 > x : x + 1 < x) === yes],
+        yes => [`${F.pl(m, 'tenth')} less than 1 whole is ${fr(yes ? 10 - m : 9 - m, 10)}.`, () => ((yes ? 10 - m : 9 - m) + m === 10) === yes],
+        yes => [`When 1 whole is cut into 10 equal parts, each part is one ${yes ? 'tenth' : 'half'}.`, () => ((yes ? 10 : 2) === 10) === yes],
+      ];
+      const picks = R.sample(fam, 3), truth = picks.map(() => R.chance(0.5));
+      if (truth.every(t => t) || truth.every(t => !t)) return null;
+      const st = picks.map((f, i) => f(truth[i]));
+      return {
+        marks: 1, answer: 'From the top: ' + truth.map(t => t ? 'True' : 'False').join(', '), guide: 'All three rows correct for the mark.',
+        check: () => st.every(s => s[1]()),
+        body: A => `<p>Tick <b>True</b> or <b>False</b> for each sentence.</p>${A.table(st.map((s, i) => [s[0], truth[i] ? { a: '✓' } : '', truth[i] ? '' : { a: '✓' }]), { head: ['', 'True', 'False'] })}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_04.more-less', topics: ['Y3_NC_04'], level: 2,
+    make(R) {
+      const mids = R.ints(3, 2, 8);
+      const given = R.shuffle([0, 1, 2]);                    // which column is printed in each row
+      const rows = mids.map((m, i) => [m - 1, m, m + 1].map((v, c) => (c === given[i] ? fr(v, 10) : { a: fr(v, 10) })));
+      const text = mids.map(m => `${m - 1}/10, ${m}/10, ${m + 1}/10`).join('; ');
+      return {
+        marks: 2, answer: `Rows from the top: ${text}`, guide: '2 marks for all six missing fractions; 1 mark for four or five correct.',
+        check: () => mids.every(m => m - 1 >= 1 && m + 1 <= 9 && (m + 1) - (m - 1) === 2),
+        body: A => `<p>Complete the table.</p>${A.table(rows, { head: ['One tenth less', 'Fraction', 'One tenth more'] })}`,
+      };
+    },
+  });
+
+  /* =====================================================================
+   * Y3_NC_05 equivalent fractions
+   * ===================================================================== */
+  const WALLS = [[2, 4, 8], [3, 6, 12], [2, 5, 10], [2, 3, 6], [2, 6, 12]];
+  add({
+    id: 'Y3_NC_05.wall', topics: ['Y3_NC_05'], level: 1,
+    make(R) {
+      const rows = R.pick(WALLS), W = 144, H = 11.5;
+      const all = [];
+      for (const b of rows) for (const e of rows) if (e !== b) for (let a = 1; a < b; a++) if ((a * e) % b === 0) all.push([a, b, a * e / b, e]);
+      const first = R.pick(all);
+      const rest = all.filter(q => !same([q[0], q[1]], [first[0], first[1]]));
+      if (!rest.length) return null;
+      const qs = [first, R.pick(rest)];
+      let s = D.box(1, 1, W, H) + D.txt(1 + W / 2, 1 + H / 2 + 1.4, '1 whole', { size: 3.8 });
+      rows.forEach((d, r) => {
+        const y = 1 + (r + 1) * H;
+        for (let i = 0; i < d; i++) s += D.box(1 + i * W / d, y, W / d, H) + svgFrac(1 + (i + 0.5) * W / d, y + H / 2, 1, d);
+      });
+      const fig = D.svg(W + 2, 4 * H + 2, s);
+      return {
+        marks: 1, answer: qs.map(([a, b, c, e]) => `${fr(a, b)} = ${fr(c, e)}`).join(' and '), guide: 'Both needed for the mark.',
+        check: () => qs.every(([a, b, c, e]) => rows.includes(b) && rows.includes(e) && Math.abs(a / b - c / e) < 1e-9),
+        body: A => `<p>Use the fraction wall to write the missing numbers.</p>${fig}${sent(qs.map(([a, b, c, e]) => `${fr(a, b)} = ${fr(A.blank(c, 9), e)}`).join('<span style="display:inline-block;width:20mm"></span>'))}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_05.claim', topics: ['Y3_NC_05'], level: 2,
+    make(R) {
+      const right = R.chance(0.45), who = R.name();
+      const [p, q] = right
+        ? R.pick([[[1, 2], [3, 6]], [[1, 2], [4, 8]], [[2, 3], [4, 6]], [[1, 4], [2, 8]], [[3, 4], [6, 8]], [[1, 3], [3, 9]], [[2, 5], [4, 10]], [[1, 5], [2, 10]], [[3, 5], [6, 10]], [[1, 2], [5, 10]]])
+        : R.pick([[[1, 2], [2, 3]], [[2, 3], [3, 4]], [[1, 3], [2, 4]], [[3, 4], [5, 6]], [[1, 4], [3, 6]], [[1, 2], [3, 5]], [[3, 4], [4, 5]], [[1, 3], [3, 5]], [[1, 4], [2, 5]], [[1, 2], [5, 8]]]);
+      const bigger = q[0] / q[1] > p[0] / p[1] ? q : p, smaller = bigger === q ? p : q;
+      const why = right
+        ? `Yes. On bars of the same size, the shaded parts for ${p[0]}/${p[1]} and ${q[0]}/${q[1]} are the same length.`
+        : `No. On bars of the same size, the shaded part for ${bigger[0]}/${bigger[1]} is longer than for ${smaller[0]}/${smaller[1]}.`;
+      const bars = A => [p, q].map(([n, d]) => bar({ parts: d, ans: range(0, n - 1), height: 10 }, A)).join('');
+      return {
+        marks: 1, answer: right ? 'Yes, with a reason' : 'No, with a reason', guide: 'The mark needs the right choice and a reason. Correctly shaded bars with a matching choice are enough.',
+        check: () => same(p, q) === right,
+        body: A => `<p>${who} says, &lsquo;${fr(...p)} is equal to ${fr(...q)}.&rsquo;</p><p>Is ${who} correct? Use the bars to explain how you know.</p>${bars(A)}${yesNo(A, right)}${A.explain(why, 2)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_05.match', topics: ['Y3_NC_05'], level: 2,
+    make(R) {
+      const vals = R.sample([[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 6], [5, 6]], 4);
+      const used = vals.slice(0, 3), spare = vals[3];
+      const shown = used.map(([n, d]) => { const k = R.int(2, Math.floor(12 / d)); return [n * k, d * k]; });
+      const right = R.shuffle(vals);
+      const pairs = used.map((v, i) => [i, right.indexOf(v)]);
+      const figs = shown.map(([n, d]) => bar({ parts: d, shaded: range(0, n - 1), width: 48, height: 7.5 }));
+      return {
+        marks: 1, answer: shown.map((s, i) => `${fr(...s)} shaded = ${fr(...used[i])}`).join('; '),
+        guide: `All three lines correct for the mark. ${spare[0]}/${spare[1]} is not used.`,
+        check: () => shown.every((s, i) => right.filter(r => same(r, s)).length === 1 && same(right[pairs[i][1]], s)),
+        body: A => `<p>Draw a line from each bar to the fraction that is equal to the shaded part.</p><p>You will not use one of the fractions.</p>${A.match(figs, right.map(f => fr(...f)), pairs)}`,
+      };
+    },
+  });
+
+  /* =====================================================================
+   * Y3_NC_06 compare and order fractions
+   * ===================================================================== */
+  add({
+    id: 'Y3_NC_06.circle-all', topics: ['Y3_NC_06'], level: 2,
+    make(R) {
+      const unit = R.chance(0.5), greater = R.chance(0.5);
+      let target, opts;
+      if (unit) {
+        const t = R.int(4, 8);
+        target = [1, t];
+        opts = R.sample(range(2, 12).filter(x => x !== t), 5).map(x => [1, x]);
+      } else {
+        const d = R.int(7, 12), t = R.int(3, d - 3);
+        target = [t, d];
+        opts = R.sample(range(1, d - 1).filter(x => x !== t), 5).map(x => [x, d]);
+      }
+      const val = f => f[0] / f[1];
+      const right = opts.map((o, i) => (greater ? val(o) > val(target) : val(o) < val(target)) ? i : -1).filter(i => i >= 0);
+      if (right.length < 2 || right.length > 3) return null;
+      return {
+        marks: 1, answer: right.map(i => fr(...opts[i])).join(', '), guide: 'All of these circled and no others.',
+        check: () => opts.every((o, i) => { const diff = o[0] * target[1] - target[0] * o[1]; return (greater ? diff > 0 : diff < 0) === right.includes(i); }),
+        body: A => `<p>Circle <b>all</b> the fractions that are <b>${greater ? 'greater' : 'less'}</b> than ${fr(...target)}.</p>${A.circle(opts.map(o => fr(...o)), right)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_06.who', topics: ['Y3_NC_06'], level: 2,
+    make(R) {
+      const names = R.names(3);
+      let fs;
+      if (R.chance(0.6)) fs = R.ints(3, 2, 10).map(d => [1, d]);
+      else { const d = R.int(5, 10); fs = R.ints(3, 1, d - 1).map(n => [n, d]); }
+      const [intro, verb, label] = R.pick([
+        ['Three children each had a bottle of water. The bottles were the same size.', 'drank', 'Fraction drunk'],
+        ['Three children each had a pizza. The pizzas were the same size.', 'ate', 'Fraction eaten'],
+        ['Three children each had a fence to paint. The fences were the same size.', 'painted', 'Fraction painted'],
+        ['Three children each had a copy of the same book.', 'read', 'Fraction read'],
+      ]);
+      const vals = fs.map(f => f[0] / f[1]);
+      const most = vals.indexOf(Math.max(...vals)), least = vals.indexOf(Math.min(...vals));
+      return {
+        marks: 1, answer: `Most: ${names[most]}. Least: ${names[least]}.`, guide: 'Both names needed for the mark.',
+        check: () => fs.every((f, i) => i === most || fs[most][0] * f[1] > f[0] * fs[most][1]) && fs.every((f, i) => i === least || fs[least][0] * f[1] < f[0] * fs[least][1]),
+        body: A => `<p>${intro}</p>${A.table([[label, ...fs.map(f => fr(...f))]], { head: ['Name', ...names], rowHead: true })}<p>Who ${verb} the <b>most</b>?</p>${A.line(names[most], 50)}<p style="margin-top:3mm">Who ${verb} the <b>least</b>?</p>${A.line(names[least], 50)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_06.between', topics: ['Y3_NC_06'], level: 2,
+    make(R) {
+      const unit = R.chance(0.5);
+      let low, high, ok, frBox;
+      if (unit) {
+        const a = R.int(2, 8), b = a + R.int(2, 4);      // 1/b < 1/box < 1/a
+        low = [1, b]; high = [1, a]; ok = range(a + 1, b - 1);
+        frBox = x => [1, x];
+      } else {
+        const d = R.int(5, 12), a = R.int(1, d - 3), b = Math.min(d - 1, a + R.int(2, 4));
+        low = [a, d]; high = [b, d]; ok = range(a + 1, b - 1);
+        frBox = x => [x, d];
+      }
+      if (!ok.length) return null;
+      const ex = ok[0];
+      const list = ok.length > 1 ? ok.slice(0, -1).join(', ') + ' or ' + ok[ok.length - 1] : String(ok[0]);
+      const shownBox = A => unit ? fr(1, A.blank(ex, 10)) : fr(A.blank(ex, 10), low[1]);
+      return {
+        marks: 1, answer: list,
+        guide: ok.length > 1 ? 'Any one of these numbers is correct.' : '',
+        check: () => {
+          const hits = range(1, 20).filter(x => { const f = frBox(x); return f[0] * low[1] > low[0] * f[1] && f[0] * high[1] < high[0] * f[1]; });
+          return hits.join() === ok.join();
+        },
+        body: A => `<p>Write a number in the box to complete the fraction.</p><p>The fraction must be <b>greater</b> than ${fr(...low)} but <b>less</b> than ${fr(...high)}.</p>${sent(shownBox(A))}`,
+      };
+    },
+  });
+})();
+
+/* Year 3, set C: more question types for Geometry and Statistics, so that each topic has at least six
+ * different formats. All drawing helpers used here are in this file.
+ */
+(function () {
+  const { F, D } = RP;
+  const add = RP.add;
+  const { svg, txt, line, poly, pline } = D;
+
+  const rad = d => d * Math.PI / 180;
+  const idxs = n => [...Array(n).keys()];
+  const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const side = (l, r) => `<div style="display:flex;gap:5mm;align-items:flex-start;margin-top:2mm"><div style="flex:0 0 auto">${l}</div><div style="flex:1">${r}</div></div>`;
+
+  // compact table; first row is the headings
+  function gridTable(head, rows, width) {
+    const cell = (v, t) => `<${t} style="height:6.5mm;padding:.4mm 2mm">${v}</${t}>`;
+    return `<table class="qt" style="width:${width}mm;margin-top:1mm;font-size:10.5pt"><tr>${head.map(h => cell(h, 'th')).join('')}</tr>${rows.map(r => `<tr>${r.map(v => cell(v, 'td')).join('')}</tr>`).join('')}</table>`;
+  }
+
+  /* ---------- polygon helpers (points in mm, y down) ---------- */
+  // mirror (maybe), turn by deg, then scale
+  const place = (pts, deg, sc, mirror) => {
+    const c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
+    return pts.map(([x, y]) => { const u = mirror ? -x : x; return [(u * c - y * s) * sc, (u * s + y * c) * sc]; });
+  };
+  // angle (0 to 180) at corner i; every shape given to this is convex
+  function cornerAngle(p, i) {
+    const n = p.length, v = p[i], a = p[(i + n - 1) % n], b = p[(i + 1) % n];
+    const u = [a[0] - v[0], a[1] - v[1]], w = [b[0] - v[0], b[1] - v[1]];
+    return Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w))))) * 180 / Math.PI;
+  }
+  const isRight = a => Math.abs(a - 90) < 0.01;
+  // every corner is either a right angle or clearly not one
+  const clearAngles = p => p.every((_, i) => { const a = cornerAngle(p, i); return isRight(a) || Math.abs(a - 90) >= 20; });
+  // right angle found a second way: Pythagoras on the three corners
+  const pythagRight = (p, i) => {
+    const n = p.length, v = p[i], a = p[(i + n - 1) % n], b = p[(i + 1) % n];
+    const q = (s, t) => (s[0] - t[0]) ** 2 + (s[1] - t[1]) ** 2;
+    return Math.abs(q(a, v) + q(b, v) - q(a, b)) < 1e-6 * q(a, b);
+  };
+  // draw a polygon; o = {labels:[vertex letters], marks:[vertex] (right-angle squares in red, scheme only)}
+  function polyFig(pts, o = {}, A) {
+    const pad = o.pad || 7, n = pts.length;
+    const mx = Math.min(...pts.map(p => p[0])), my = Math.min(...pts.map(p => p[1]));
+    const P = pts.map(([x, y]) => [x - mx + pad, y - my + pad]);
+    const W = Math.max(...P.map(p => p[0])) + pad, H = Math.max(...P.map(p => p[1])) + pad;
+    const cx = P.reduce((a, p) => a + p[0], 0) / n, cy = P.reduce((a, p) => a + p[1], 0) / n;
+    let s = poly(P, 'shape');
+    if (A && A.show) for (const i of o.marks || []) {
+      const v = P[i], k = 4;
+      const unit = q => { const L = Math.hypot(q[0] - v[0], q[1] - v[1]); return [(q[0] - v[0]) / L * k, (q[1] - v[1]) / L * k]; };
+      const a = unit(P[(i + n - 1) % n]), b = unit(P[(i + 1) % n]);
+      s += pline([[v[0] + a[0], v[1] + a[1]], [v[0] + a[0] + b[0], v[1] + a[1] + b[1]], [v[0] + b[0], v[1] + b[1]]], 'ansl');
+    }
+    (o.labels || []).forEach((t, i) => {
+      const v = P[i], dx = v[0] - cx, dy = v[1] - cy, L = Math.hypot(dx, dy) || 1;
+      s += txt(v[0] + dx / L * 4, v[1] + dy / L * 4 + 1.4, t, { size: 4, bold: true });
+    });
+    return svg(W, H, s);
+  }
+  const heightOf = p => Math.max(...p.map(q => q[1])) - Math.min(...p.map(q => q[1]));
+  const widthOf = p => Math.max(...p.map(q => q[0])) - Math.min(...p.map(q => q[0]));
+
+  /* ================= Y3_019 right angles ================= */
+
+  const MARK_SHAPES = [
+    [[0, 0], [5, 0], [2.8, 3], [0, 3]],
+    [[0, 0], [5, 0], [5, 2], [3, 4], [0, 4]],
+    [[0, 0], [5, 0], [0, 3.2]],
+    [[0, 0], [5, 0], [5, 3], [0, 3]],
+    [[0, 1.2], [2.5, 0], [5, 1.2], [5, 4], [0, 4]],
+    [[0, 0], [2.5, 0], [4.5, 1.6], [6, 5], [0, 5]],
+    [[0, 0], [6, 0], [3, 3.2], [0, 4.5]],
+  ];
+  add({
+    id: 'Y3_019.mark-corners', topics: ['Y3_019'], level: 1,
+    make(R) {
+      const base = R.pick(MARK_SHAPES);
+      const pts = place(base, R.pick([20, 30, 40, 50, 130, 150, 200, 220, 310, 330]), 10.5, R.chance(0.5));
+      if (!clearAngles(pts) || heightOf(pts) > 62) return null;
+      const right = idxs(pts.length).filter(i => isRight(cornerAngle(pts, i)));
+      if (!right.length) return null;
+      const n = right.length;
+      return {
+        marks: 1, answer: `${F.pl(n, 'right angle')} marked`,
+        guide: n === 1 ? 'The right angle must be marked and no other corner. Any clear mark is accepted.' : `${n === 2 ? 'Both' : `All ${n}`} right angles must be marked and no other corners. Any clear mark is accepted.`,
+        check: () => idxs(pts.length).every(i => pythagRight(pts, i) === right.includes(i)),
+        body: A => `<p>Mark <b>every</b> right angle in this shape.</p>${polyFig(pts, { marks: right }, A)}`,
+      };
+    },
+  });
+
+  // a dial with arrows pointing at clock numbers; hands = [[number, class]]
+  function dial(hands) {
+    const r = 22, c = r + 1;
+    const at = (h, k) => [c + k * Math.sin(rad(h * 30)), c - k * Math.cos(rad(h * 30))];
+    let s = `<circle cx="${c}" cy="${c}" r="${r}" class="face"/>`;
+    for (let h = 1; h <= 12; h++) { const [x, y] = at(h, r - 3.6); s += txt(x, y + 1.35, h, { size: 3.8 }); }
+    for (const [h, kind] of hands) {
+      const e = at(h, r - 7.5), u = [Math.sin(rad(h * 30)), -Math.cos(rad(h * 30))];
+      const head = [[e[0], e[1]], [e[0] - u[0] * 3 - u[1] * 1.6, e[1] - u[1] * 3 + u[0] * 1.6], [e[0] - u[0] * 3 + u[1] * 1.6, e[1] - u[1] * 3 - u[0] * 1.6]];
+      const stem = [e[0] - u[0] * 2.5, e[1] - u[1] * 2.5];
+      if (kind === 'ans') s += line(c, c, ...stem, 'ansl') + poly(head, 'ansl fillc');
+      else if (kind === 'dash') s += line(c, c, ...stem, 'dash seg') + poly(head, 'bx');
+      else s += line(c, c, ...stem, 'hand') + poly(head, 'fillk');
+    }
+    return svg(2 * c, 2 * c, s + `<circle cx="${c}" cy="${c}" r="1" class="fillk"/>`);
+  }
+  add({
+    id: 'Y3_019.pointer', topics: ['Y3_019'], level: 2,
+    make(R) {
+      const start = R.int(1, 12), k = R.int(1, 3), cw = R.chance(0.6), find = R.chance(0.5);
+      const end = ((start - 1 + (cw ? 3 * k : 12 - 3 * k)) % 12) + 1;
+      const way = cw ? 'clockwise' : 'anticlockwise';
+      const checkEnd = () => { const a = (start * 30 + (cw ? 1 : -1) * k * 90 + 720) % 360; return a === (end % 12) * 30; };
+      if (find) return {
+        marks: 1, answer: String(end), check: checkEnd,
+        body: A => `<p>The arrow points to ${start}.</p><p>It turns <b>${way}</b> through <b>${F.pl(k, 'right angle')}</b>.</p>${dial(A.show ? [[start, 'solid'], [end, 'ans']] : [[start, 'solid']])}<p>Which number does it point to now?</p>${A.box(end)}`,
+      };
+      return {
+        marks: 1, answer: String(k), check: checkEnd,
+        body: A => `<p>The arrow starts at ${start} (black arrow). It turns <b>${way}</b> until it points to ${end} (dashed arrow).</p>${dial([[start, 'solid'], [end, 'dash']])}<p>How many right angles does it turn through?</p>${A.box(k)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_019.tilted', topics: ['Y3_019'], level: 2,
+    make(R) {
+      const square = R.chance(0.5), claim4 = R.chance(0.5), who = R.name();
+      let base;
+      if (square) { const w = R.pick([28, 36]), h = w === 28 ? R.pick([28, 20]) : R.pick([21, 18]); base = [[0, 0], [w, 0], [w, h], [0, h]]; }
+      else {
+        const a = R.pick([55, 60, 65]), w = R.pick([28, 32]), h = R.pick([24, 20]), dx = h * Math.cos(rad(a)), dy = h * Math.sin(rad(a));
+        base = [[0, 0], [w, 0], [w + dx, dy], [dx, dy]];
+      }
+      const pts = place(base, R.pick([25, 35, 45, 55, 115, 125, 145, 155]), 1, false);
+      if (heightOf(pts) > 40) return null;
+      const yes = square === claim4;
+      const reason = square ? 'All 4 corners are right angles. Turning a shape does not change its angles.'
+        : 'None of the corners is a right angle: 2 are less than a right angle and 2 are greater.';
+      return {
+        marks: 1, answer: yes ? 'Yes' : 'No',
+        guide: `Award the mark for "${yes ? 'yes' : 'no'}" with a correct reason, for example: ${reason}`,
+        check: () => { const k = idxs(4).filter(i => pythagRight(pts, i)).length; return k === (square ? 4 : 0) && yes === (k === (claim4 ? 4 : 0)); },
+        body: A => `<p>${who} says, "This shape has ${claim4 ? '4 right angles' : 'no right angles'}."</p>${polyFig(pts, { pad: 3 })}<p>Is ${who} correct? Explain how you know.</p>${A.explain(`${yes ? 'Yes' : 'No'}. ${reason}`, 2)}`,
+      };
+    },
+  });
+
+  /* ================= Y3_020 polygons, parallel and perpendicular ================= */
+
+  add({
+    id: 'Y3_020.complete', topics: ['Y3_020'], level: 2,
+    make(R) {
+      // two sides at right angles: u from A to B, v from B to C
+      const form = R.int(0, 2);
+      let u, v;
+      if (form === 0) { u = [R.int(3, 6), 0]; v = [0, R.int(2, 5)]; }
+      else if (form === 1) { const a = R.int(1, 3), b = R.int(2, 4); u = [a, a]; v = [-b, b]; }
+      else { const a = R.int(1, 2); u = [2 * a, a]; v = [-1 * R.int(1, 2), 0]; v[1] = -2 * v[0]; }
+      const q = R.int(0, 3);
+      for (let i = 0; i < q; i++) { u = [-u[1], u[0]]; v = [-v[1], v[0]]; }
+      let p = [[0, 0], u, [u[0] + v[0], u[1] + v[1]], v].map(([x, y]) => [x + 0, y + 0]);
+      const mx = Math.min(...p.map(a => a[0])), my = Math.min(...p.map(a => a[1]));
+      p = p.map(([x, y]) => [x - mx, y - my]);
+      const w = Math.max(...p.map(a => a[0])), h = Math.max(...p.map(a => a[1]));
+      if (w > 8 || h > 7) return null;
+      const dx = R.int(0, 8 - w), dy = R.int(0, 7 - h);
+      p = p.map(([x, y]) => [x + dx, y + dy]);
+      const len = a => a[0] * a[0] + a[1] * a[1];
+      const name = len(u) === len(v) ? 'square' : 'rectangle';
+      return {
+        marks: 1, answer: `${name === 'square' ? 'Square' : 'Rectangle'} completed`,
+        guide: 'Both new sides must be straight and meet at the correct dot, as shown.',
+        check: () => {
+          const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
+          // the two diagonals are equal and cross at their middles, so it is a rectangle
+          return d2(p[0], p[2]) === d2(p[1], p[3]) && p[0][0] + p[2][0] === p[1][0] + p[3][0] && p[0][1] + p[2][1] === p[1][1] + p[3][1]
+            && (name === 'square') === (d2(p[0], p[1]) === d2(p[1], p[2]));
+        },
+        body: A => `<p>Here are two sides of a ${name}.</p><p>Draw <b>two</b> more straight sides to complete the ${name}.</p>${D.grid({ cols: 8, rows: 7, cell: 7.5, dots: true, segs: [{ a: p[0], b: p[1] }, { a: p[1], b: p[2] }, { a: p[2], b: p[3], ans: true }, { a: p[3], b: p[0], ans: true }] }, A)}`,
+      };
+    },
+  });
+
+  // two straight lines in a small frame; kind par / perp / none. Returns the two segments.
+  function linePair(R, kind) {
+    const rot = 15 * R.int(0, 11);
+    const seg = (cx, cy, deg, half) => [[cx - half * Math.cos(rad(deg)), cy - half * Math.sin(rad(deg))], [cx + half * Math.cos(rad(deg)), cy + half * Math.sin(rad(deg))]];
+    const shift = (d, along) => [-d * Math.sin(rad(rot)) + along * Math.cos(rad(rot)), d * Math.cos(rad(rot)) + along * Math.sin(rad(rot))];
+    if (kind === 'par') {
+      const gap = R.pick([7, 10]), slide = R.pick([-3, 0, 3]);
+      const [a, b] = shift(gap / 2, slide), [c, d] = shift(-gap / 2, -slide);
+      return [seg(a, b, rot, 14), seg(c, d, rot, R.pick([9, 14]))];
+    }
+    if (kind === 'perp') {
+      const t = R.int(0, 1);
+      if (t === 0) { const [a, b] = shift(0, R.pick([-5, 0, 5])); return [seg(0, 0, rot, 14), seg(a, b, rot + 90, 12)]; }
+      // T shape: the second line ends on the first
+      const along = R.pick([-6, 0, 6]);
+      return [seg(...shift(-6, 0), rot, 14), [shift(-6, along), shift(11, along)]];
+    }
+    const turn = R.pick([35, 45, 55, 125, 135, 145]);
+    return [seg(0, 0, rot, 14), seg(0, 0, rot + turn, 14)];
+  }
+  const segDeg = ([a, b], [c, d]) => {
+    const u = [b[0] - a[0], b[1] - a[1]], v = [d[0] - c[0], d[1] - c[1]];
+    return Math.acos(Math.min(1, Math.abs(u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v)))) * 180 / Math.PI;
+  };
+  add({
+    id: 'Y3_020.line-pairs', topics: ['Y3_020'], level: 1,
+    make(R) {
+      const KINDS = ['par', 'perp', 'none'], kinds = [0, 1, 2].map(() => R.pick(KINDS));
+      if (new Set(kinds).size < 2) return null;
+      const pairs = kinds.map(k => linePair(R, k));
+      const figs = pairs.map((segs, i) => {
+        const all = segs.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+        const ox = 21 - (Math.min(...xs) + Math.max(...xs)) / 2, oy = 15 - (Math.min(...ys) + Math.max(...ys)) / 2;
+        const s = segs.map(([a, b]) => line(a[0] + ox, a[1] + oy, b[0] + ox, b[1] + oy, 'seg')).join('');
+        return { fig: svg(42, 30, s), cap: 'ABC'[i] };
+      });
+      const word = { par: 'parallel', perp: 'perpendicular', none: 'neither' };
+      return {
+        marks: 1, answer: kinds.map((k, i) => `${'ABC'[i]} ${word[k]}`).join(', '), guide: 'All three rows correct for the mark.',
+        check: () => pairs.every((p, i) => { const g = segDeg(p[0], p[1]); return kinds[i] === (g < 0.5 ? 'par' : Math.abs(g - 90) < 0.5 ? 'perp' : 'none') && (kinds[i] !== 'none' || (g > 25 && g < 65)); }),
+        body: A => `<p>Are the lines in each picture parallel, perpendicular or neither? Tick <b>one</b> box in each row.</p>${D.row(figs, 8)}${gridTable(['', 'Parallel', 'Perpendicular', 'Neither'], kinds.map((k, i) => ['ABC'[i], ...KINDS.map(c => c === k ? A.red('✓') : '')]), 112)}`,
+      };
+    },
+  });
+
+  const hexPts = (a, b) => [[0, 0], [a, 0], [a + b, b * 1.2], [a, 2 * b * 1.2], [0, 2 * b * 1.2], [-b, b * 1.2]];
+  const PAIR_SHAPES = [
+    { pts: [[0, 0], [5, 0], [5, 3], [0, 3]], k: 2 },
+    { pts: [[0, 0], [4, 0], [4, 4], [0, 4]], k: 2 },
+    { pts: [[0, 0], [4.5, 0], [6.5, 3], [2, 3]], k: 2 },
+    { pts: [[0, 0], [5, 0], [5, 2], [3, 4], [0, 4]], k: 2 },
+    { pts: [[1.5, 0], [4.5, 0], [6, 3.2], [0, 3.2]], k: 1 },
+    { pts: [[0, 0], [3, 0], [6, 3.5], [0, 3.5]], k: 1 },
+    { pts: [[0, 1.8], [2.5, 0], [5, 1.8], [5, 4.5], [0, 4.5]], k: 1 },
+    { pts: D.regular(6, 3, 0), k: 3 },
+    { pts: D.regular(6, 3, 30), k: 3 },
+    { pts: hexPts(3.5, 1.7), k: 3 },
+  ];
+  add({
+    id: 'Y3_020.count-pairs', topics: ['Y3_020'], level: 2,
+    make(R) {
+      const sh = R.pick(PAIR_SHAPES);
+      const pts = place(sh.pts, 15 * R.int(0, 23), 8.5, R.chance(0.5));
+      if (heightOf(pts) > 54 || widthOf(pts) > 100) return null;
+      const n = pts.length, k = sh.k;
+      return {
+        marks: 1, answer: String(k),
+        check: () => {
+          const dirs = pts.map((p, i) => { const q = pts[(i + 1) % n]; return (Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI + 360) % 180; });
+          let c = 0;
+          for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+            let g = Math.abs(dirs[i] - dirs[j]); g = Math.min(g, 180 - g);
+            if (g < 0.01) c++; else if (g < 12) return false;
+          }
+          return c === k;
+        },
+        body: A => `<p>Look at this shape.</p>${polyFig(pts, { pad: 3 })}<p>How many <b>pairs</b> of parallel sides does it have?</p>${A.box(k, { unit: 'pairs' })}`,
+      };
+    },
+  });
+
+  /* ================= Statistics ================= */
+
+  // pictogram with whole and half circles, styled in place so a half circle prints as a half
+  function picto(rows, per, A) {
+    const icon = (half, ans) => {
+      const fill = ans ? 'fill:rgba(208,2,27,.5);stroke:#d0021b;stroke-width:.3' : 'fill:#555;stroke:#555;stroke-width:.25';
+      const shape = half
+        ? `<path d="M3.5,0.5 A3,3 0 0 1 3.5,6.5 Z" style="${fill}"/><circle cx="3.5" cy="3.5" r="3" style="fill:none;stroke:${ans ? '#d0021b' : '#555'};stroke-width:.3;stroke-dasharray:.7 .5"/>`
+        : `<circle cx="3.5" cy="3.5" r="3" style="${fill}"/>`;
+      return `<svg viewBox="0 0 7 7" style="width:7mm;height:7mm">${shape}</svg>`;
+    };
+    const body = rows.map(([label, value, ans]) => {
+      const whole = Math.floor(value / per);
+      const pics = ans && !A.show ? '' : idxs(whole).map(() => icon(false, ans)).join('') + (value % per ? icon(true, ans) : '');
+      return `<tr><th>${label}</th><td class="pics">${pics}</td></tr>`;
+    }).join('');
+    return `<table class="picto" style="margin-top:0">${body}</table><div class="key">Key: ${icon(false)} = ${per} pupils</div>`;
+  }
+
+  const SETS = [
+    { what: 'the favourite fruit of some pupils', head: 'Fruit', cats: ['Apple', 'Banana', 'Pear', 'Grapes'] },
+    { what: 'the favourite sport of some pupils', head: 'Sport', cats: ['Football', 'Netball', 'Tennis', 'Swimming'] },
+    { what: 'how some pupils travel to school', head: 'Travel', cats: ['Walk', 'Car', 'Bus', 'Bike'] },
+    { what: 'the favourite colour of some pupils', head: 'Colour', cats: ['Red', 'Blue', 'Green', 'Yellow'] },
+    { what: 'the clubs some pupils go to', head: 'Club', cats: ['Art', 'Chess', 'Dance', 'Choir'] },
+  ];
+
+  add({
+    id: 'Y3_NC_13.draw-pictogram', topics: ['Y3_NC_13'], level: 2,
+    make(R) {
+      const S = R.pick(SETS), per = R.pick([2, 4, 10]), half = per / 2;
+      const ks = R.ints(4, 2, 11), vals = ks.map(k => k * half);
+      const miss = R.sample([0, 1, 2, 3], 2).sort();
+      // one missing row needs a half symbol, and one shown row too, so pupils see what half looks like
+      if (!miss.some(i => ks[i] % 2) || ![0, 1, 2, 3].some(i => !miss.includes(i) && ks[i] % 2)) return null;
+      const sym = v => { const w = Math.floor(v / per), h = v % per ? 1 : 0; return (w ? F.pl(w, 'whole circle') : '') + (h ? `${w ? ' and ' : ''}1 half circle` : ''); };
+      return {
+        marks: 1, answer: miss.map(i => `${S.cats[i]}: ${sym(vals[i])}`).join('; '), guide: 'Both rows correct for the mark. Circles need not be neat.',
+        check: () => miss.every(i => (Math.floor(vals[i] / per) + (vals[i] % per) / per) * per === vals[i] && (vals[i] % per === 0 || vals[i] % per === half)),
+        body: A => `<p>The table shows ${S.what}.</p>${A.table([['Pupils', ...vals]], { head: [S.head, ...S.cats] })}<p>Use the table to complete the pictogram.</p>${picto(S.cats.map((c, i) => [c, vals[i], miss.includes(i)]), per, A)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_13.wrong-bar', topics: ['Y3_NC_13'], level: 2,
+    make(R) {
+      const S = R.pick(SETS), step = R.pick([2, 5, 10]), vals = R.ints(4, 1, 9).map(k => k * step);
+      const w = R.int(0, 3), off = R.pick([-2, -1, 1, 2]) * step, shown = vals.slice();
+      shown[w] += off;
+      if (shown[w] <= 0 || shown[w] > 10 * step || vals.includes(shown[w])) return null;
+      const max = Math.ceil((Math.max(...vals, ...shown) + 1) / step) * step, who = R.name();
+      return {
+        marks: 1, answer: `${S.cats[w]}; it should show ${vals[w]}`, guide: 'Both parts correct for the mark.',
+        check: () => { const bad = [0, 1, 2, 3].filter(i => shown[i] !== vals[i]); return bad.length === 1 && bad[0] === w && shown[w] - off === vals[w]; },
+        body: A => `<p>${who} draws a bar chart to match the table. <b>One</b> bar is wrong.</p>${D.row([A.table(S.cats.map((c, i) => [c, vals[i]]), { head: [S.head, 'Pupils'] }), D.barChart({ cats: S.cats, vals: shown, step, max, ylab: 'Number of pupils', width: 94, height: 42 }, A)], 4)}<div class="sent" style="margin:2mm 0 0">The bar for&nbsp;${A.line(S.cats[w], 34)}&nbsp;is wrong. It should show&nbsp;${A.blank(vals[w], 16)}</div>`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_14.true-false', topics: ['Y3_NC_14'], level: 2,
+    make(R) {
+      const S = R.pick(SETS), step = R.pick([2, 5, 10]), ks = R.ints(4, 1, 7);
+      const vals = ks.map(k => k * step), C = S.cats;
+      const order = R.shuffle([0, 1, 2, 3]), [a, b, c, d] = order;
+      // 'chose apple', 'walk', 'go to Art club'; `second` is the shorter form used after "than", "or" and "as"
+      const chose = (i, second) => S.head === 'Travel'
+        ? { Walk: 'walk', Car: 'travel by car', Bus: 'travel by bus', Bike: 'travel by bike' }[C[i]]
+        : S.head === 'Club' ? `${second ? 'to' : 'go to'} ${C[i]} club` : `${second ? '' : 'chose '}${C[i].toLowerCase()}`;
+      const truth = [R.chance(0.5), R.chance(0.5), R.chance(0.5)];
+      if (truth.every(t => t === truth[0])) return null;
+      // 1: how many more
+      const hi = vals[a] > vals[b] ? a : b, lo = hi === a ? b : a, diff = vals[hi] - vals[lo];
+      const n1 = truth[0] ? diff : diff + (diff > step ? R.pick([-1, 1]) : 1) * step;
+      // 2: altogether
+      const sum = vals[c] + vals[d], n2 = truth[1] ? sum : sum + R.pick([-1, 1]) * step;
+      // 3: twice as many
+      const pairs = [];
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (i !== j && (truth[2] ? vals[i] === 2 * vals[j] : vals[i] > vals[j] && vals[i] !== 2 * vals[j])) pairs.push([i, j]);
+      if (!pairs.length) return null;
+      const [x, y] = R.pick(pairs);
+      const rows = [
+        [`${n1} more pupils ${chose(hi)} than ${chose(lo, true)}.`, truth[0]],
+        [`Altogether, ${n2} pupils ${chose(c)} or ${chose(d, true)}.`, truth[1]],
+        [`Twice as many pupils ${chose(x)} as ${chose(y, true)}.`, truth[2]],
+      ];
+      const perm = R.shuffle([0, 1, 2]), list = perm.map(i => rows[i]);
+      return {
+        marks: 1, answer: list.map(r => r[1] ? 'True' : 'False').join(', '), guide: 'All three correct for the mark.',
+        check: () => (vals[lo] + n1 === vals[hi]) === truth[0] && (n2 - vals[c] === vals[d]) === truth[1] && (ks[x] / ks[y] === 2) === truth[2],
+        body: A => `<p>This bar chart shows ${S.what}.${S.head === 'Club' ? ' Each pupil goes to one club.' : ''} Tick <b>True</b> or <b>False</b> for each sentence.</p>${D.barChart({ cats: C, vals, step, max: Math.max(...vals) + step, ylab: 'Number of pupils', width: 110, height: 28 }, A)}${gridTable(['', 'True', 'False'], list.map(([t, v]) => [`<div style="text-align:left">${t}</div>`, v ? A.red('✓') : '', v ? '' : A.red('✓')]), 142).replace(/height:6.5mm/g, 'height:6mm')}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_14.missing-row', topics: ['Y3_NC_14'], level: 3,
+    make(R) {
+      const S = R.pick(SETS), per = R.pick([2, 4, 10]), half = per / 2;
+      const ks = R.ints(4, 2, 10), vals = ks.map(k => k * half), m = R.int(0, 3);
+      const shown = [0, 1, 2, 3].filter(i => i !== m);
+      if (!shown.some(i => ks[i] % 2)) return null;
+      const part = shown.reduce((s, i) => s + vals[i], 0), total = part + vals[m], ans = vals[m];
+      const name = S.cats[m];
+      const ask = S.head === 'Travel'
+        ? { Walk: 'walk to school', Car: 'travel by car', Bus: 'travel by bus', Bike: 'travel by bike' }[name]
+        : S.head === 'Club' ? `go to ${name} club` : `chose ${name.toLowerCase()}`;
+      const each = S.head === 'Travel' ? 'Each pupil travels in one way.' : S.head === 'Club' ? 'Each pupil goes to one club.' : 'Each pupil chose one.';
+      return {
+        marks: 2, method: true, answer: String(ans),
+        guide: `Award 1 mark for a correct method with one slip: add the three rows (${part}), then subtract from ${total}.`,
+        check: () => shown.reduce((s, i) => s - vals[i], total) === ans && ans > 0,
+        body: A => `<p>This pictogram shows ${S.what}. ${each} The row for <b>${name}</b> is missing.</p><p>There are <b>${total}</b> pupils altogether. How many pupils ${ask}?</p>${side(picto(S.cats.map((c, i) => [c, vals[i], i === m]), per, A), A.work(`${shown.map(i => vals[i]).join(' + ')} = ${part}<br>${total} ${F.minus} ${part} = ${ans}`, 34) + A.box(ans))}`,
+      };
+    },
+  });
+
+  /* ================= Y3_NC_15 3D shapes ================= */
+
+  const NAMES = { cube: 'cube', cuboid: 'cuboid', sqpyramid: 'square-based pyramid', tripyramid: 'triangle-based pyramid', triprism: 'triangular prism', cylinder: 'cylinder', cone: 'cone', sphere: 'sphere' };
+  // the flat faces of each solid: ['r', width, height] rectangle, ['t', base, height] triangle, ['c', radius]
+  const eq = s => ['t', s, Math.round(s * Math.sqrt(3) / 2 * 100) / 100];
+  const FACES = {
+    cube: () => Array(6).fill(['r', 14, 14]),
+    cuboid: () => [['r', 24, 16], ['r', 24, 16], ['r', 24, 10], ['r', 24, 10], ['r', 16, 10], ['r', 16, 10]],
+    sqpyramid: () => [['r', 17, 17], ...Array(4).fill(['t', 17, 20])],
+    tripyramid: () => Array(4).fill(eq(21)),
+    triprism: () => [eq(17), eq(17), ...Array(3).fill(['r', 17, 27])],
+    cylinder: () => [['c', 11], ['c', 11]],
+    cone: () => [['c', 11]],
+  };
+  function faceRow(list) {
+    const gap = 4, H = Math.max(...list.map(f => f[0] === 'c' ? 2 * f[1] : f[2])) + 2;
+    let x = 1, s = '';
+    for (const f of list) {
+      const w = f[0] === 'c' ? 2 * f[1] : f[1];
+      if (f[0] === 'c') s += `<circle cx="${D.r2(x + f[1])}" cy="${D.r2(H / 2)}" r="${f[1]}" class="shape"/>`;
+      else if (f[0] === 'r') s += D.box(x, (H - f[2]) / 2, w, f[2], 'shape');
+      else s += poly([[x, (H + f[2]) / 2], [x + w, (H + f[2]) / 2], [x + w / 2, (H - f[2]) / 2]], 'shape');
+      x += w + gap;
+    }
+    return svg(x - gap + 1, H, s);
+  }
+  add({
+    id: 'Y3_NC_15.faces', topics: ['Y3_NC_15'], level: 2,
+    make(R) {
+      const k = R.pick(Object.keys(FACES)), list = R.shuffle(FACES[k]());
+      const ban = k === 'cube' ? ['cuboid'] : k === 'cuboid' ? ['cube'] : [];
+      const others = R.sample(Object.keys(NAMES).filter(x => x !== k && !ban.includes(x)), 3);
+      const opts = R.shuffle([k, ...others]), idx = opts.indexOf(k), who = R.name(), one = list.length === 1;
+      // faces counted by kind, worked out from the picture alone
+      const sig = f => [f.filter(x => x[0] === 'c').length, f.filter(x => x[0] === 't').length, f.filter(x => x[0] === 'r').length, f.filter(x => x[0] === 'r' && x[1] === x[2]).length].join(',');
+      return {
+        marks: 1, answer: NAMES[k],
+        check: () => opts.filter(o => FACES[o] && sig(FACES[o]()) === sig(list)).join() === k,
+        body: A => `<p>${who} draws around ${one ? 'the only flat face' : 'every flat face'} of a 3D shape.</p><p>${one ? 'This is the shape that is drawn.' : 'Here are all the shapes that are drawn.'}</p>${faceRow(list)}<p>Which 3D shape did ${who} use? Tick <b>one</b>.</p>${A.tick(opts.map(o => NAMES[o]), idx)}`,
+      };
+    },
+  });
+
+  // square-based pyramid with the back corner of the base behind: all three edges to it are dashed
+  function sqPyramid(size) {
+    const w = size, h = size * 0.9, d = size * 0.3, apex = [2 + w / 2 + d / 2, 2];
+    const b = [[2, 2 + h], [2 + w, 2 + h], [2 + w + d, 2 + h - d], [2 + d, 2 + h - d]];
+    return svg(w + d + 4, h + 4, line(...b[0], ...b[1]) + line(...b[1], ...b[2]) + line(...b[2], ...b[3], 'hidden') + line(...b[3], ...b[0], 'hidden')
+      + line(...apex, ...b[0]) + line(...apex, ...b[1]) + line(...apex, ...b[2]) + line(...apex, ...b[3], 'hidden'));
+  }
+  // a solid picture, turned, in a fixed square frame so turned pictures do not overlap
+  const frame = (k, size, deg, box) => `<div style="width:${box}mm;height:${box}mm;display:flex;align-items:center;justify-content:center;margin:0 auto"><div style="transform:rotate(${deg}deg);flex:none">${k === 'sqpyramid' ? sqPyramid(size) : D.solid(k, size)}</div></div>`;
+  const SORTS = [
+    { head: ['Has a curved surface', 'Has only flat faces'], yes: ['cylinder', 'cone', 'sphere'], no: ['cube', 'cuboid', 'sqpyramid', 'tripyramid', 'triprism'] },
+    { head: ['Has at least one triangle face', 'Has no triangle faces'], yes: ['sqpyramid', 'tripyramid', 'triprism'], no: ['cube', 'cuboid', 'cylinder', 'cone', 'sphere'] },
+    { head: ['Has at least one circle face', 'Has no circle faces'], yes: ['cylinder', 'cone'], no: ['cube', 'cuboid', 'sqpyramid', 'tripyramid', 'triprism', 'sphere'] },
+  ];
+  const HAS = { cube: [0, 0, 0], cuboid: [0, 0, 0], sqpyramid: [0, 4, 0], tripyramid: [0, 4, 0], triprism: [0, 2, 0], cylinder: [1, 0, 2], cone: [1, 0, 1], sphere: [1, 0, 0] };  // curved, triangle faces, circle faces
+  add({
+    id: 'Y3_NC_15.sort', topics: ['Y3_NC_15'], level: 2,
+    make(R) {
+      const t = R.int(0, 2), S = SORTS[t], ny = R.int(2, 3);
+      if (ny > S.yes.length) return null;
+      const list = R.shuffle([...R.sample(S.yes, ny).map(k => [k, true]), ...R.sample(S.no, 5 - ny).map(k => [k, false])])
+        .map(([k, y]) => ({ k, y, deg: k === 'sphere' ? 0 : R.pick([0, 90, 180, 270]) }));
+      const col = y => list.map((o, i) => o.y === y ? 'ABCDE'[i] : null).filter(Boolean);
+      return {
+        marks: 1, answer: `${S.head[0]}: ${andList(col(true))}. ${S.head[1]}: ${andList(col(false))}.`,
+        guide: 'All five letters in the correct columns for the mark.',
+        check: () => list.every(o => (HAS[o.k][t] > 0) === o.y) && col(true).length + col(false).length === 5,
+        body: A => `<p>Here are some 3D shapes.</p>${D.row(list.map((o, i) => ({ fig: frame(o.k, 19, o.deg, 29), cap: 'ABCDE'[i] })), 0)}<p>Write each letter in the correct column of the table.</p><table class="qt" style="width:130mm"><tr><th>${S.head[0]}</th><th>${S.head[1]}</th></tr><tr><td style="height:14mm;width:50%">${A.red(col(true).join(', '))}</td><td style="width:50%">${A.red(col(false).join(', '))}</td></tr></table>`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_15.turned', topics: ['Y3_NC_15'], level: 2,
+    make(R) {
+      const k = R.pick(['cone', 'cylinder', 'sqpyramid', 'triprism', 'cuboid']), yes = R.chance(0.45), who = R.name();
+      const deg = k === 'cylinder' ? R.pick([90, 270]) : k === 'cuboid' ? R.pick([90, 270, 180]) : R.pick([90, 180, 270]);
+      const where = deg === 180 ? 'its point is at the bottom' : 'its point is at the side';
+      let claim, reason;
+      if (k === 'cone') {
+        claim = yes ? `This shape is a cone, even though ${where}.` : `This shape is not a cone because ${where}.`;
+        reason = 'It has 1 circle face, a curved surface and a point. Turning a shape does not change its name.';
+      } else if (k === 'cylinder') {
+        claim = yes ? 'This shape is a cylinder, even though it is lying down.' : 'This shape is not a cylinder because it is lying down.';
+        reason = 'It has 2 circle faces joined by a curved surface. Turning a shape does not change its name.';
+      } else if (k === 'sqpyramid') {
+        claim = yes ? `This shape is a pyramid, even though ${where}.` : `This shape is not a pyramid because ${where}.`;
+        reason = 'It has a square base and 4 triangle faces that meet at a point. Turning a shape does not change its name.';
+      } else if (k === 'triprism') {
+        claim = yes ? 'This shape is a prism.' : 'This shape is a pyramid because it has triangle faces.';
+        reason = yes ? 'It has 2 matching triangle ends joined by rectangle faces.' : 'It is a prism: it has 2 triangle ends joined by rectangles. The faces do not meet at one point.';
+      } else {
+        claim = yes ? 'This shape is a cuboid.' : 'This shape is a cube because it has 6 faces.';
+        reason = yes ? 'It has 6 rectangle faces.' : 'It is a cuboid. A cube also has 6 faces, but all its faces are squares and these are not.';
+      }
+      return {
+        marks: 1, answer: yes ? 'Yes' : 'No',
+        guide: `Award the mark for "${yes ? 'yes' : 'no'}" with a correct reason, for example: ${reason}`,
+        check: () => {
+          // what the sentence says the shape is (or is not), compared with what was drawn
+          const is = { cone: ['cone'], cylinder: ['cylinder'], sqpyramid: ['pyramid'], triprism: ['prism'], cuboid: ['cuboid'] }[k];
+          const m = claim.match(/is (not )?a (cone|cylinder|pyramid|prism|cuboid|cube)/);
+          return !!m && yes === (m[1] ? !is.includes(m[2]) : is.includes(m[2]));
+        },
+        body: A => `${frame(k, k === 'cuboid' ? 28 : 30, deg, 42)}<p>${who} says, "${claim}"</p><p>Is ${who} correct? Explain how you know.</p>${A.explain(`${yes ? 'Yes' : 'No'}. ${reason}`, 2)}`,
+      };
+    },
+  });
+
+  /* ================= Y3_NC_16 angles; horizontal and vertical ================= */
+
+  const CORNER_SHAPES = [
+    [[0, 0], [5, 0], [2.8, 3], [0, 3]],
+    [[0, 0], [4, 0], [6, 3.5], [0, 3.5]],
+    [[0, 0], [2.5, 0], [4.5, 1.6], [6, 5], [0, 5]],
+    [[0, 0], [6, 0], [3, 3.2], [0, 4.5]],
+  ];
+  add({
+    id: 'Y3_NC_16.corners', topics: ['Y3_NC_16'], level: 2,
+    make(R) {
+      const pts = place(R.pick(CORNER_SHAPES), 15 * R.int(0, 23), 7.3, R.chance(0.5));
+      if (!clearAngles(pts) || heightOf(pts) > 40 || widthOf(pts) > 70) return null;
+      const n = pts.length, L = 'ABCDE'.slice(0, n).split('');
+      const kind = i => { const a = cornerAngle(pts, i); return isRight(a) ? 1 : a < 90 ? 0 : 2; };
+      const cols = [0, 1, 2].map(c => L.filter((_, i) => kind(i) === c));
+      const head = ['Less than a right angle', 'Right angle', 'Greater than a right angle'];
+      return {
+        marks: 2, method: true,
+        answer: head.map((h, c) => `${h}: ${andList(cols[c])}`).join('. '),
+        guide: `Award 2 marks for all ${n} letters in the correct columns. Award 1 mark if just one letter is wrong or missing.`,
+        check: () => {
+          // second way: compare the longest side of each corner triangle with Pythagoras
+          return pts.every((v, i) => {
+            const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], q = (s, t) => (s[0] - t[0]) ** 2 + (s[1] - t[1]) ** 2;
+            const d = q(a, b) - q(a, v) - q(b, v), c = Math.abs(d) < 1e-6 ? 1 : d < 0 ? 0 : 2;
+            return cols[c].includes(L[i]);
+          }) && cols.every(c => c.length);
+        },
+        body: A => `<p>Write the letter of each corner of this shape in the correct column.</p>${polyFig(pts, { labels: L, pad: 6 }, A)}${gridTable(head.map(h => `<span style="font-size:9.5pt">${h}</span>`), [cols.map(c => A.red(c.join(', ')) || '&nbsp;')], 148).replace(/<td style="height:6.5mm/g, '<td style="width:33.3%;height:11mm')}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_16.clock-claim', topics: ['Y3_NC_16'], level: 2,
+    make(R) {
+      const h = R.pick([1, 2, 3, 4, 5, 7, 8, 9, 10, 11]), claim = R.pick(['less', 'greater']), who = R.name();
+      const turn = Math.min(h, 12 - h) * 30, truth = turn < 90 ? 'less' : turn > 90 ? 'greater' : 'right';
+      const yes = truth === claim;
+      const reason = truth === 'right' ? 'The angle is exactly a right angle (a quarter turn).'
+        : truth === 'less' ? 'The angle is smaller than a quarter turn, so it is less than a right angle.'
+          : 'The angle is bigger than a quarter turn, so it is greater than a right angle.';
+      return {
+        marks: 1, answer: yes ? 'Yes' : 'No',
+        guide: `Award the mark for "${yes ? 'yes' : 'no'}" with a correct reason, for example: ${reason} A right angle drawn on the clock as a comparison is enough.`,
+        check: () => { const m = Math.min(h, 12 - h); return yes === (claim === 'less' ? m < 3 : m > 3); },
+        body: A => `<p>This clock shows ${h} o'clock.</p>${D.clock({ h, m: 0, size: 38 })}<p>${who} says, "The smaller angle between the hands is <b>${claim}</b> than a right angle."</p><p>Is ${who} correct? Explain how you know.</p>${A.explain(`${yes ? 'Yes' : 'No'}. ${reason}`, 2)}`,
+      };
+    },
+  });
+
+  add({
+    id: 'Y3_NC_16.draw-lines', topics: ['Y3_NC_16'], level: 1,
+    make(R) {
+      const cols = 11, rows = 7;
+      const [x1, x2] = R.ints(2, 1, cols - 1), [y1, y2] = R.ints(2, 1, rows - 1);
+      if (Math.abs(x1 - x2) < 3 || Math.abs(y1 - y2) < 2) return null;
+      const hp = [x1, y1], vp = [x2, y2], hFirst = R.chance(0.5), [m, n] = R.pick([['P', 'Q'], ['A', 'B'], ['M', 'N'], ['X', 'Y']]);
+      const hName = hFirst ? m : n, vName = hFirst ? n : m;
+      const H = { a: [0, hp[1]], b: [cols, hp[1]], ans: true }, V = { a: [vp[0], 0], b: [vp[0], rows], ans: true };
+      const task = [`Draw a <b>horizontal</b> line through point ${hName}.`, `Draw a <b>vertical</b> line through point ${vName}.`];
+      if (!hFirst) task.reverse();
+      return {
+        marks: 1, answer: `Horizontal line through ${hName} and vertical line through ${vName}`,
+        guide: 'Both lines correct for the mark. Lines may be any length but must pass through the point.',
+        check: () => H.a[1] === H.b[1] && H.a[1] === hp[1] && V.a[0] === V.b[0] && V.a[0] === vp[0],
+        body: A => `<p>${task[0]}</p><p>${task[1]}</p>${D.grid({ cols, rows, cell: 7.5, segs: [H, V], pts: [{ x: hp[0], y: hp[1], label: hName }, { x: vp[0], y: vp[1], label: vName }] }, A)}`,
+      };
+    },
+  });
+})();
+
+/* More Year 3 question types so every topic has at least six different ones: Addition and Subtraction,
+ * Multiplication and Division, Measures, Money and Time. See src/GENERATORS.md for the rules.
+ */
+(function () {
+  const { F, D } = RP;
+  const add = RP.add;
+  const { svg, txt, line, box, r2 } = D;
+  const T = F.times, V = F.div, M = F.minus;
+  const range = n => [...Array(n).keys()];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const sent = s => `<div class="sent c">${s}</div>`;
+  const gap = '&emsp;&emsp;';
+  const pad2 = m => String(m).padStart(2, '0');
+  const count = (s, re) => (s.match(re) || []).length;
+
+  /* ======================= Y3_011: complements to 100 ======================= */
+  add({
+    id: 'Y3_011.match', topics: ['Y3_011'], level: 1,
+    make(R) {
+      // two of the answers are exactly 10 apart, the usual slip
+      const a = R.int(21, 79), b = a + R.pick([-10, 10]);
+      const left = R.shuffle([a, b, ...R.ints(2, 11, 89)]);
+      const right = R.shuffle(left.map(v => 100 - v));
+      const all = left.concat(right);
+      if (new Set(all).size < 8 || all.some(v => v % 10 === 0)) return null;
+      const pairs = left.map((v, i) => [i, right.indexOf(100 - v)]);
+      return {
+        marks: 1, answer: left.map(v => `${v} and ${100 - v}`).join(', '), guide: 'All four lines correct for the mark.',
+        check: () => pairs.every(([i, j]) => left[i] + right[j] === 100) && left.every(v => right.filter(w => v + w === 100).length === 1),
+        body: A => `<p>Draw lines to match the pairs of numbers that add to make <b>100</b>.</p>${A.match(left, right, pairs)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_011.number-line', topics: ['Y3_011'], level: 1,
+    make(R) {
+      const a = R.int(11, 78); if (a % 10 === 0) return null;
+      const t = Math.ceil(a / 10) * 10, j1 = t - a, j2 = 100 - t;
+      if (j2 < 20) return null;
+      const x0 = 14, x1 = 58, x2 = 136, y = 27;
+      const fig = A => {
+        let s = line(6, y, 144, y, 'nl');
+        [[x0, a], [x1, t], [x2, 100]].forEach(([x, v]) => { s += line(x, y - 2.5, x, y + 2.5) + txt(x, y + 7.5, v, { size: 4.2 }); });
+        [[x0, x1, j1], [x1, x2, j2]].forEach(([p, q, j]) => {
+          const mx = (p + q) / 2;
+          s += `<path d="M${p},${y - 3} Q${mx},${y - 25} ${q},${y - 3}"/>`;
+          s += `<polyline points="${q - 3.4},${y - 5.2} ${q},${y - 3} ${r2(q - 0.4)},${y - 7}"/>`;
+          s += txt(mx - 10, 8.6, '+', { size: 4.6 }) + box(mx - 7, 2.5, 14, 8.5);
+          if (A.show) s += txt(mx, 8.4, j, { size: 4.4, cls: 'ans', bold: true });
+        });
+        return svg(150, 37, s);
+      };
+      return {
+        marks: 1, answer: `+${j1}, +${j2}; ${a} + ${j1 + j2} = 100`, guide: 'All three boxes correct for the mark.',
+        check: () => a + j1 === t && t % 10 === 0 && t + j2 === 100 && a + (100 - a) === 100 && j1 + j2 === 100 - a,
+        body: A => `<p>Use the number line to find what you add to ${a} to make 100.</p><p>Write the missing numbers.</p>${fig(A)}${sent(`${a} + ${A.blank(j1 + j2, 18)} = 100`)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_011.two-step', topics: ['Y3_011'], level: 3,
+    make(R) {
+      const a = R.int(21, 58), left = R.int(12, 39), ans = 100 - a - left, who = R.name();
+      if (ans < 11 || a % 10 === 0 || ans === a || ans === left) return null;
+      const c = R.pick([
+        { s: `A book has <b>100</b> pages.</p><p>${who} reads <b>${a}</b> pages on Monday and some more pages on Tuesday.</p><p>Now there are <b>${left}</b> pages left to read.</p><p>How many pages did ${who} read on Tuesday?`, u: 'pages' },
+        { s: `A tub has <b>100</b> straws in it.</p><p>Class 1 takes <b>${a}</b> straws. Then Class 2 takes some straws.</p><p>Now there are <b>${left}</b> straws left in the tub.</p><p>How many straws did Class 2 take?`, u: 'straws' },
+        { s: `A ribbon is <b>100 cm</b> long.</p><p>${who} cuts off <b>${a} cm</b>. Later ${who} cuts off another piece.</p><p>Now there is <b>${left} cm</b> of ribbon left.</p><p>How long was the second piece?`, u: 'cm' },
+        { s: `${who} has <b>100</b> stickers.</p><p>${who} gives <b>${a}</b> stickers to a friend and uses some on a poster.</p><p>Now ${who} has <b>${left}</b> stickers left.</p><p>How many stickers went on the poster?`, u: 'stickers' },
+      ]);
+      return {
+        marks: 2, method: true, answer: `${ans} ${c.u}`,
+        guide: `Award 1 mark for a correct method with one slip, e.g. 100 ${M} ${a} = ${100 - a}, then ${100 - a} ${M} ${left}.`,
+        check: () => a + ans + left === 100,
+        body: A => `<p>${c.s}</p>${A.work(`100 ${M} ${a} = ${100 - a}<br>${100 - a} ${M} ${left} = ${ans}`, 26)}${A.box(ans, { unit: c.u })}`,
+      };
+    },
+  });
+
+  /* ======================= Y3_013: inverses, part-whole, any order ======================= */
+  add({
+    id: 'Y3_013.fact-family', topics: ['Y3_013'], level: 2,
+    make(R) {
+      const p = R.int(130, 560), q = R.int(120, 430), W = p + q;
+      if (W > 999 || Math.abs(p - q) < 20) return null;
+      return {
+        marks: 2, answer: `${p} + ${q} = ${W}, ${q} + ${p} = ${W}, ${W} ${M} ${p} = ${q}, ${W} ${M} ${q} = ${p}`,
+        guide: 'Award 2 marks for all four correct number sentences. Award 1 mark for two or three correct. The two additions may be in either order, and so may the two subtractions.',
+        check: () => W - p === q && W - q === p && q + p === W,
+        body: A => {
+          const s = (x, op, y, z) => `<span style="white-space:nowrap">${A.blank(x, 15)}&nbsp;${op}&nbsp;${A.blank(y, 15)}&nbsp;=&nbsp;${A.blank(z, 15)}</span>`;
+          return `<p>Use the bar model to write <b>two additions</b> and <b>two subtractions</b>.</p>${D.barModel({ whole: W, parts: [p, q], widths: [p, q], width: 130 })}${sent(s(p, '+', q, W) + gap + s(q, '+', p, W))}${sent(s(W, M, p, q) + gap + s(W, M, q, p))}`;
+        },
+      };
+    },
+  });
+  add({
+    id: 'Y3_013.machine', topics: ['Y3_013'], level: 2,
+    make(R) {
+      const plus = R.chance(0.55), who = R.name(), b = R.int(115, 385);
+      const n = plus ? R.int(140, 590) : R.int(b + 120, 960);
+      const out = plus ? n + b : n - b;
+      if (out > 999 || b % 10 === 0 || n % 10 === 0) return null;
+      const calc = plus ? `${out} ${M} ${b}` : `${out} + ${b}`;
+      const fig = A => {
+        const y = 4, h = 13;
+        let s = box(8, y, 30, h) + txt(23, y + 8.5, A.show ? `<tspan class="ans" font-weight="bold">${n}</tspan>` : '?', { size: 5 });
+        s += `<rect x="62" y="${y - 2}" width="34" height="${h + 4}" rx="4" class="shape"/>` + txt(79, y + 8.5, `${plus ? '+' : M} ${b}`, { size: 5, bold: true });
+        s += box(120, y, 30, h) + txt(135, y + 8.5, out, { size: 5 });
+        [[40, 60], [98, 118]].forEach(([p, q]) => { s += line(p, y + h / 2, q, y + h / 2) + D.poly([[q - 3, y + h / 2 - 1.8], [q, y + h / 2], [q - 3, y + h / 2 + 1.8]], 'fillk'); });
+        return svg(152, h + 8, s);
+      };
+      return {
+        marks: 2, answer: `${calc} = ${n}`,
+        guide: `Award 1 mark for the correct calculation (${calc}${plus ? '' : ` or ${b} + ${out}`}). Award 1 mark for ${n}.`,
+        check: () => (plus ? n + b === out : n - b === out),
+        body: A => `<p>${who} thinks of a number. ${who} ${plus ? `adds ${b}` : `takes away ${b}`}. The answer is ${out}.</p>${fig(A)}<p>Write the calculation that finds ${who}’s number. Then work it out.</p>${sent(`${A.blank(calc, 44)} = ${A.blank(n, 22)}`)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_013.same-answer', topics: ['Y3_013'], level: 2,
+    make(R) {
+      const [a, b, c] = R.ints(3, 23, 89);
+      const rev = +String(b).split('').reverse().join('');
+      if (a + b - c <= 0 || a - b + c <= 0 || a <= b || rev === b || rev < 10 || [a, c].includes(rev)) return null;
+      // each calculation as [numbers, signs]
+      const calc = (x, y, z, s1 = '+', s2 = '+') => ({ n: [x, y, z], s: [s1, s2] });
+      const base = calc(a, b, c);
+      const right = R.sample([calc(c, a, b), calc(b, c, a), calc(c, b, a), calc(b, a, c)], 2);
+      const wrong = R.sample([calc(a, b, c, '+', M), calc(a, b, c, M, '+'), calc(c, rev, a)], 2);
+      const opts = R.shuffle([...right, ...wrong]);
+      const show = o => `${o.n[0]} ${o.s[0]} ${o.n[1]} ${o.s[1]} ${o.n[2]}`;
+      const value = o => o.s.reduce((v, s, i) => (s === '+' ? v + o.n[i + 1] : v - o.n[i + 1]), o.n[0]);
+      const idx = range(4).filter(i => right.includes(opts[i]));
+      return {
+        marks: 1, answer: idx.map(i => show(opts[i])).join(' and '), guide: 'Both correct calculations ticked, and no others.',
+        check: () => idx.length === 2 && opts.every((o, i) => (value(o) === a + b + c) === idx.includes(i)),
+        body: A => `<p>Do <b>not</b> work out the answers.</p><p>Tick the <b>two</b> calculations that have the same answer as</p>${sent(`<b>${show(base)}</b>`)}<div style="width:104mm;margin:0 auto">${A.tick(opts.map(show), idx)}</div>`,
+      };
+    },
+  });
+
+  /* ======================= Y3_014: sharing and grouping in context ======================= */
+  add({
+    id: 'Y3_014.match-stories', topics: ['Y3_014'], level: 2,
+    make(R) {
+      const a = R.pick([2, 3, 4, 5, 8]), k = R.int(3, 8), p = a * k;
+      if (p < 12 || p - a === k) return null;
+      const [things, one, many] = R.pick([['pens', 'box', 'boxes'], ['buns', 'tray', 'trays'], ['shells', 'jar', 'jars'], ['cards', 'pack', 'packs'], ['marbles', 'bag', 'bags']]);
+      const grouping = R.chance(0.5);
+      const stories = {
+        times: `${p} ${many} hold ${a} ${things} each.<br>How many ${things} altogether?`,
+        share: grouping ? `${p} ${things} are put into ${many} of ${a}.<br>How many ${many} are filled?` : `${p} ${things} are shared equally into<br>${a} ${many}. How many in each ${one}?`,
+        plus: `A ${one} has ${p} ${things} in it. ${a} more<br>are put in. How many are there now?`,
+        less: `A ${one} has ${p} ${things} in it. ${a} are<br>taken out. How many are left?`,
+      };
+      const calcs = { times: `${p} ${T} ${a}`, share: `${p} ${V} ${a}`, plus: `${p} + ${a}`, less: `${p} ${M} ${a}` };
+      const used = R.shuffle(['times', 'share', R.pick(['plus', 'less'])]);
+      const order = R.shuffle(['times', 'share', 'plus', 'less']);
+      const pairs = used.map((u, i) => [i, order.indexOf(u)]);
+      const value = { times: p * a, share: k, plus: p + a, less: p - a };
+      const evalCalc = s => { const [x, op, y] = s.split(' '); return op === T ? +x * +y : op === V ? +x / +y : op === '+' ? +x + +y : +x - +y; };
+      return {
+        marks: 1, answer: used.map(u => calcs[u]).join(', ') + ' (stories top to bottom)',
+        guide: 'All three lines correct for the mark. One calculation is not used.',
+        check: () => pairs.every(([i, j]) => evalCalc(calcs[order[j]]) === value[used[i]]),
+        body: A => `<p>Draw a line from each story to the calculation that solves it.</p>${A.match(used.map(u => `<span style="display:block;font-size:10pt;line-height:1.3;width:66mm">${stories[u]}</span>`), order.map(o => calcs[o]), pairs)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_014.share-draw', topics: ['Y3_014'], level: 1,
+    make(R) {
+      const d = R.int(3, 5), k = R.int(2, 6), n = d * k;
+      if (n < 12) return null;
+      const [things, one, many, on] = R.pick([['counters', 'plate', 'plates', 'on'], ['cherries', 'bowl', 'bowls', 'in'], ['marbles', 'pot', 'pots', 'in'], ['grapes', 'plate', 'plates', 'on']]);
+      const fig = A => {
+        const r = 13, step = 2 * r + 3;
+        let s = '';
+        for (let i = 0; i < d; i++) {
+          const cx = 1 + r + i * step, cy = r + 1;
+          s += `<circle cx="${cx}" cy="${cy}" r="${r}" class="grp"/>`;
+          if (A.show) for (let j = 0; j < k; j++) {
+            const cols = Math.min(3, k), rows = Math.ceil(k / 3), inRow = Math.min(cols, k - Math.floor(j / 3) * 3);
+            s += `<circle cx="${r2(cx + (j % 3 - (inRow - 1) / 2) * 6)}" cy="${r2(cy + (Math.floor(j / 3) - (rows - 1) / 2) * 6)}" r="2" class="ansf"/>`;
+          }
+        }
+        return svg(d * step, 2 * r + 2, s);
+      };
+      return {
+        marks: 1, answer: `${F.pl(k, things.replace(/ies$/, 'y').replace(/s$/, ''), things)} ${on} each ${one}; ${n} ${V} ${d} = ${k}`,
+        guide: 'The drawing and the number must both be correct. Accept dots or circles for the objects.',
+        check: () => count(fig({ show: true }), /class="ansf"/g) === n && n - d * k === 0,
+        body: A => `<p>Share <b>${n}</b> ${things} equally between <b>${d}</b> ${many}.</p><p>Draw the ${things} ${on} the ${many}.</p>${fig(A)}<p>Complete the division.</p>${sent(`${n} ${V} ${d} = ${A.blank(k, 16)}`)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_014.enough', topics: ['Y3_014'], level: 2,
+    make(R) {
+      const s = R.pick([3, 4, 5, 8]), k = R.int(3, 9), have = s * k, yes = R.chance(0.5), who = R.name();
+      const off = R.int(1, s - 1), need = yes ? have - off : have + off;
+      const things = R.pick(['party hats', 'pencils', 'bread rolls', 'juice cartons', 'balloons', 'paper cups']);
+      const why = yes ? `Yes. ${k} ${T} ${s} = ${have}, which is more than ${need}.` : `No. ${k} ${T} ${s} = ${have}, which is less than ${need}.`;
+      return {
+        marks: 1, answer: why,
+        guide: `Award the mark for “${yes ? 'yes' : 'no'}” with a reason that compares ${have} with ${need}, or that shows ${yes ? `${k - 1} packs (${have - s}) would not be enough but ${k} packs are` : `${need - have} more are needed`}.`,
+        check: () => (Array(k).fill(s).reduce((x, y) => x + y, 0) >= need) === yes,
+        body: A => `<p>${who} needs <b>${need}</b> ${things}.</p><p>There are <b>${s}</b> ${things} in a pack. ${who} buys <b>${k}</b> packs.</p><p>Does ${who} have enough ${things}?</p><p>Explain how you know.</p>${A.explain(why, 3)}`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_03: 2-digit x 1-digit ======================= */
+  add({
+    id: 'Y3_NC_03.grid', topics: ['Y3_NC_03'], level: 1,
+    make(R) {
+      const b = R.pick([3, 4, 5, 8]), t = R.int(1, b >= 5 ? 4 : 7), o = R.int(2, 9), n = 10 * t + o, ans = n * b;
+      const x = 10 * t * b, y = o * b;
+      return {
+        marks: 1, answer: `${x}, ${y}, ${n} ${T} ${b} = ${F.n(ans)}`, guide: 'All three numbers needed for the mark.',
+        check: () => x + y === ans && ans / b === n,
+        body: A => `<p>Complete the grid to work out <b>${n} ${T} ${b}</b>.</p><table class="qt" style="font-size:13pt"><tr><th style="width:20mm;height:11mm">${T}</th><th style="width:40mm">${10 * t}</th><th style="width:26mm">${o}</th></tr><tr><th style="height:14mm">${b}</th><td>${A.red(x)}</td><td>${A.red(y)}</td></tr></table>${sent(`${n} ${T} ${b} = ${A.blank(ans, 22)}`)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_03.counters', topics: ['Y3_NC_03'], level: 1,
+    make(R) {
+      const g = R.int(2, 4), t = R.int(1, 4), o = R.int(2, 5), n = 10 * t + o, ans = n * g;
+      const step = 11.5, rowH = 12.5, split = 4 + t * step + 6;
+      const W = split + o * step + 4, H = g * rowH + 2;
+      let s = box(1, 1, W - 2, H - 2);
+      for (let y = 0; y < g; y++) {
+        const cy = 1 + y * rowH + rowH / 2;
+        if (y) s += line(1, 1 + y * rowH, W - 1, 1 + y * rowH, 'thin');
+        for (let i = 0; i < t + o; i++) {
+          const ten = i < t, cx = ten ? 4 + i * step + 5 : split + (i - t) * step + 5;
+          s += `<circle cx="${r2(cx)}" cy="${r2(cy)}" r="4.8" class="cnt"/>` + txt(cx, cy + 1.4, ten ? '10' : '1', { size: 3.8, bold: true });
+        }
+      }
+      const fig = svg(W, H, s);
+      return {
+        marks: 1, answer: `${n} ${T} ${g} = ${ans}`, guide: `Accept ${g} ${T} ${n} = ${ans}. All three numbers needed for the mark.`,
+        check: () => count(fig, />10<\/text>/g) * 10 + count(fig, />1<\/text>/g) === ans && count(fig, /class="cnt"/g) === g * (t + o),
+        body: A => `<p>Each row of counters shows the same number.</p>${fig}<p>Complete the multiplication for the picture.</p>${sent(`${A.blank(n, 18)} ${T} ${A.blank(g, 14)} = ${A.blank(ans, 20)}`)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_03.missing-digit', topics: ['Y3_NC_03'], level: 2,
+    make(R) {
+      const b = R.pick([3, 4, 5, 8]), t = R.int(1, b >= 5 ? 4 : 9), o = R.int(1, 9), n = 10 * t + o, p = n * b;
+      const hideTens = R.chance(0.35), d = hideTens ? t : o;
+      return {
+        marks: 1, answer: String(d),
+        check: () => range(10).filter(x => (hideTens ? 10 * x + o : 10 * t + x) * b === p).join() === String(d),
+        body: A => `<p>Write the missing digit.</p>${sent(`<span style="white-space:nowrap;font-size:16pt">${hideTens ? `${A.blank(d, 10)}${o}` : `${t}${A.blank(d, 10)}`} ${T} ${b} = ${F.n(p)}</span>`)}`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_07: compare lengths, mass, capacity ======================= */
+  add({
+    id: 'Y3_NC_07.order', topics: ['Y3_NC_07'], level: 2,
+    make(R) {
+      const c = R.pick([
+        { what: 'lengths', big: 'm', small: 'cm', f: 100, first: 'shortest', last: 'longest' },
+        { what: 'lengths', big: 'cm', small: 'mm', f: 10, first: 'shortest', last: 'longest' },
+        { what: 'masses', big: 'kg', small: 'g', f: 1000, first: 'lightest', last: 'heaviest' },
+        { what: 'amounts of water', big: 'litre', small: 'ml', f: 1000, first: 'smallest', last: 'largest' },
+      ]);
+      // items: [value in small units, written as mixed units?]
+      let items;
+      if (c.f === 10) {
+        const [x, y] = R.ints(2, 3, 8), z = R.int(1, 9);
+        items = [[10 * x + y, true], [10 * y + x, false], [10 * x, true], [10 * R.int(2, 8) + z, false]];
+      } else {
+        const u = c.f / 100, r = R.int(2, 9);
+        items = [[c.f + r * u, true], [c.f + 10 * r * u, false], [c.f - R.int(1, 9) * u, false], [c.f + (10 * R.int(1, 9) + R.pick([0, 5])) * u, true]];
+      }
+      if (new Set(items.map(x => x[0])).size < 4) return null;
+      items = R.shuffle(items);
+      const show = ([v, mix]) => {
+        if (!mix) return `${F.n(v)} ${c.small}`;
+        const w = Math.floor(v / c.f), r = v % c.f;
+        return `${w} ${c.big}${r ? ` ${r} ${c.small}` : ''}`;
+      };
+      const sorted = items.slice().sort((p, q) => p[0] - q[0]);
+      const read = s => { const m = s.replace(/,/g, '').split(' '); return m.length === 4 ? +m[0] * c.f + +m[2] : m[1] === c.big ? +m[0] * c.f : +m[0]; };
+      return {
+        marks: 1, answer: sorted.map(show).join(', '), guide: 'All four in the correct order for the mark.',
+        check: () => sorted.every((x, i) => i === 0 || read(show(sorted[i - 1])) < read(show(x))),
+        body: A => `<p>Write these ${c.what} in order. Start with the <b>${c.first}</b>.</p>${sent(items.map(x => `<b style="white-space:nowrap">${show(x)}</b>`).join(gap))}${A.boxes(sorted.map(x => [show(x)]), { w: c.big === 'litre' ? 30 : 29 })}<div style="display:flex;justify-content:space-between;padding:1mm 2mm 0 16mm;font-size:10pt"><span>${c.first}</span><span>${c.last}</span></div>`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_08: perimeter ======================= */
+  add({
+    id: 'Y3_NC_08.measure', topics: ['Y3_NC_08'], level: 2,
+    make(R) {
+      let pts, sides, name;
+      if (R.chance(0.5)) {
+        const w = R.int(4, 11), h = R.int(2, 4);
+        if (w <= h) return null;
+        pts = [[0, 0], [w * 10, 0], [w * 10, h * 10], [0, h * 10]]; sides = [w, h, w, h]; name = 'rectangle';
+      } else {
+        const a = R.int(5, 10), b = R.int(3, 8), c = R.int(3, 8);   // a is the base
+        const x = (c * c + a * a - b * b) / (2 * a), y2 = c * c - x * x;
+        if (x < 0.5 || x > a - 0.5 || y2 < 6.5 || y2 > 21) return null;
+        const y = Math.sqrt(y2);
+        pts = [[0, y * 10], [x * 10, 0], [a * 10, y * 10]]; sides = [c, b, a]; name = 'triangle';
+      }
+      const per = sides.reduce((s, v) => s + v, 0);
+      return {
+        marks: 2, answer: `${per} cm`,
+        guide: `The paper must be printed at 100% (actual size). The sides are ${sides.map(v => v + ' cm').join(', ')}. Award 2 marks for ${per} cm. Award 1 mark for all sides measured correctly with an adding slip, or one side measured wrongly and then added correctly.`,
+        check: () => Math.abs(pts.reduce((s, p, i) => { const q = pts[(i + 1) % pts.length]; return s + Math.hypot(q[0] - p[0], q[1] - p[1]); }, 0) - per * 10) < 1e-6,
+        body: A => `<p>Use a ruler. What is the perimeter of this ${name}?</p>${D.shape({ pts, pad: 11, labels: A.show ? sides.map(v => `<tspan class="ans" font-weight="bold">${v} cm</tspan>`) : [] })}${A.box(per, { unit: 'cm' })}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_08.draw', topics: ['Y3_NC_08'], level: 3,
+    make(R) {
+      const long = R.int(3, 9), short = R.int(2, 5);
+      if (short >= long) return null;
+      const P = 2 * (long + short), giveLong = R.chance(0.5), s = giveLong ? long : short, o = giveLong ? short : long;
+      const x = 1, y = 6 - short - (short < 5 ? 1 : 0);
+      const pts = [[x, y], [x + long, y], [x + long, y + short], [x, y + short]];
+      return {
+        marks: 2, answer: `A rectangle ${long} cm by ${short} cm`,
+        guide: `The other side must be ${o} cm. Accept the rectangle in any position and either way round if it fits. Award 1 mark for a rectangle with one side of ${s} cm but the wrong perimeter, or a different rectangle with a perimeter of ${P} cm.`,
+        check: () => 2 * (s + o) === P && pts.reduce((t, p, i) => { const q = pts[(i + 1) % 4]; return t + Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]); }, 0) === P && pts.every(p => p[0] <= 13 && p[1] <= 6 && p[1] >= 0),
+        body: A => `<p>This grid is made of 1 cm squares.</p><p>Draw a rectangle with a perimeter of <b>${P} cm</b>. One side must be <b>${s} cm</b> long.</p>${D.grid({ cols: 13, rows: 6, cell: 10, polys: [{ pts, ans: true }] }, A)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_08.ribbon', topics: ['Y3_NC_08'], level: 3,
+    make(R) {
+      const l = R.int(12, 29), w = R.int(8, l - 3), P = 2 * (l + w), left = 100 - P, who = R.name();
+      if (left < 6) return null;
+      const c = R.pick([['ribbon', 'a card'], ['tape', 'a picture'], ['string', 'a photo frame'], ['braid', 'a book cover']]);
+      const sc = Math.min(40 / l, 28 / w);
+      const fig = D.shape({ pts: [[0, 0], [l * sc, 0], [l * sc, w * sc], [0, w * sc]], labels: [`${l} cm`, `${w} cm`], right: [0, 1, 2, 3], pad: 10 });
+      return {
+        marks: 2, method: true, answer: `${left} cm`,
+        guide: `Award 1 mark for the perimeter, ${P} cm, or for a correct method with one slip.`,
+        check: () => left + l + w + l + w === 100,
+        body: A => `<p>${who} has <b>1 m</b> of ${c[0]}. ${who} sticks some of it all the way round the edge of ${c[1]}. It is a rectangle.</p><p>How many centimetres of ${c[0]} are left?</p><div style="display:flex;gap:5mm;align-items:flex-start"><div style="flex:0 0 auto">${fig}</div><div style="flex:1">${A.work(`${l} + ${w} + ${l} + ${w} = ${P}<br>100 ${M} ${P} = ${left}`, 34)}${A.box(left, { unit: 'cm' })}</div></div>`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_09: money ======================= */
+  const coinName = p => p >= 100 ? '£' + (p / 100) : p + 'p';
+  const COIN_R = { 1: 4.6, 2: 5.6, 5: 4.4, 10: 5.4, 20: 5, 50: 6, 100: 5.4, 200: 6.2 };
+  const ringCoins = (list, pick, A) => {
+    let s = '', x = 3;
+    list.forEach((p, i) => {
+      const r = COIN_R[p], cx = x + r, cy = 10;
+      if (p === 20 || p === 50) s += D.poly(range(7).map(k => { const a = k * 2 * Math.PI / 7 - Math.PI / 2; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }), 'coin');
+      else s += `<circle cx="${r2(cx)}" cy="${cy}" r="${r}" class="coin${p >= 100 ? ' gold' : ''}"/>`;
+      s += txt(cx, cy + 1.3, coinName(p), { size: 3.4, bold: true });
+      if (A.show && pick.includes(i)) s += `<circle cx="${r2(cx)}" cy="${cy}" r="${r + 2.2}" class="ansl" style="fill:none"/>`;
+      x += 2 * r + 9;
+    });
+    return svg(x - 6, 20, s);
+  };
+  add({
+    id: 'Y3_NC_09.exact', topics: ['Y3_NC_09'], level: 2,
+    make(R) {
+      const coins = R.sample([1, 2, 5, 10, 20, 50, 100, 200], 6).sort((a, b) => a - b);
+      const list = R.shuffle(coins);
+      const pick = R.sample(range(6), R.int(3, 4)).sort((a, b) => a - b);
+      const total = pick.reduce((s, i) => s + list[i], 0);
+      if (total < 25) return null;
+      const subsets = range(64).filter(m => list.reduce((s, c, i) => s + ((m >> i) & 1 ? c : 0), 0) === total);
+      const who = R.name();
+      const item = R.pick(['a comic', 'a drink', 'a snack', 'a pencil case', 'a bouncy ball']);
+      const chosen = pick.map(i => list[i]).sort((a, b) => b - a);
+      return {
+        marks: 1, answer: chosen.map(coinName).join(', '), guide: 'These coins and no others.',
+        check: () => subsets.length === 1 && subsets[0] === pick.reduce((m, i) => m | (1 << i), 0),
+        body: A => `<p>${who} has these coins.</p>${ringCoins(list, pick, A)}<p>${who} buys ${item} for <b>${F.money(total, true)}</b> and pays the exact amount.</p><p>Circle the coins ${who} uses.</p>`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_09.who-more', topics: ['Y3_NC_09'], level: 3,
+    make(R) {
+      const names = R.names(2);
+      const purse = () => { const l = R.sample([5, 10, 20, 50, 100, 200], R.int(2, 3)); l.push(R.pick([2, 5, 10, 20, 50])); return l.sort((a, b) => b - a); };
+      const lists = [purse(), purse()];
+      const tot = lists.map(l => l.reduce((a, b) => a + b, 0));
+      const diff = Math.abs(tot[0] - tot[1]);
+      if (diff < 6 || diff > 200) return null;
+      const hi = tot[0] > tot[1] ? 0 : 1, lo = 1 - hi;
+      // the child with less money sometimes has just as many or more coins
+      if (lists[hi].length > lists[lo].length && R.chance(0.6)) return null;
+      const figs = lists.map(l => D.coins(l));
+      const value = l => [200, 100, 50, 20, 10, 5, 2].reduce((s, d) => s + d * l.filter(x => x === d).length, 0);
+      return {
+        marks: 2, method: true, answer: `${names[hi]}, ${F.money(diff, true)} more`,
+        guide: `Award 2 marks for the correct name and amount${diff >= 100 ? ` (accept ${diff}p)` : ''}. Award 1 mark for both totals correct (${names[0]} ${F.money(tot[0], true)}, ${names[1]} ${F.money(tot[1], true)}).`,
+        check: () => value(lists[hi]) - value(lists[lo]) === diff,
+        body: A => `<table style="margin:0 auto;border-collapse:collapse">${names.map((n, i) => `<tr><td style="border:.35mm solid #000;padding:0 4mm;font-weight:bold">${n}</td><td style="border:.35mm solid #000;padding:0 3mm;width:90mm">${figs[i]}</td></tr>`).join('')}</table><div style="display:flex;justify-content:space-between;align-items:center;gap:4mm"><span>Who has more money? Circle the name.</span>${A.circle(names, hi)}<span style="width:14mm"></span></div><p style="margin:0">How much more money?</p><div style="display:flex;gap:5mm;align-items:flex-end"><div style="flex:1">${A.work(`${F.money(tot[hi], true)} ${M} ${F.money(tot[lo], true)} = ${F.money(diff, true)}`, 22)}</div>${A.box(F.money(diff, true))}</div>`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_10: telling the time ======================= */
+  const words = (h, m) => {
+    const next = h % 12 + 1;
+    return m === 15 ? `quarter past ${h}` : m === 45 ? `quarter to ${next}` : m < 30 ? `${m} minutes past ${h}` : `${60 - m} minutes to ${next}`;
+  };
+  add({
+    id: 'Y3_NC_10.which-clock', topics: ['Y3_NC_10'], level: 2,
+    make(R) {
+      const h = R.int(1, 12), m = R.pick([15, 45, 45, 5, 10, 20, 25, 35, 40, 50, 55]);
+      const norm = x => ((x - 1 + 12) % 12) + 1;
+      const mirror = [m < 30 ? norm(h - 1) : norm(h + 1), 60 - m];   // past and to mixed up
+      const wrongHour = [norm(h + (m < 30 ? R.pick([1, -1]) : 1)), m];
+      const swapped = [norm(m / 5), (h % 12) * 5];                    // hands the wrong way round
+      const all = R.shuffle([[h, m], mirror, wrongHour, swapped]);
+      if (new Set(all.map(String)).size < 4) return null;
+      // no clock may have one hand hidden under the other
+      const apart = ([a, b]) => { const d = Math.abs(((a % 12) * 30 + b / 2) - b * 6) % 360; return Math.min(d, 360 - d); };
+      if (all.some(t => apart(t) < 25)) return null;
+      const L = ['A', 'B', 'C', 'D'], idx = all.findIndex(t => t[0] === h && t[1] === m);
+      const say = words(h, m);
+      return {
+        marks: 1, answer: L[idx],
+        check: () => {
+          const k = say.startsWith('quarter') ? 15 : parseInt(say, 10), named = +say.split(' ').pop();
+          const mins = say.includes(' past ') ? named * 60 + k : named * 60 - k;
+          return all.filter(t => (t[0] * 60 + t[1]) % 720 === (mins + 720) % 720).length === 1 && (all[idx][0] * 60 + all[idx][1]) % 720 === (mins + 720) % 720;
+        },
+        body: A => `<p>Tick the clock that shows <b>${say}</b>.</p>${D.row(all.map((t, i) => ({ fig: D.clock({ h: t[0], m: t[1], size: 35 }), cap: `<span class="tk" style="margin-top:2mm">${L[i]}<span class="tb">${A.show && i === idx ? '<span class="av">✓</span>' : ''}</span></span>` })), 3)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_10.roman-face', topics: ['Y3_NC_10'], level: 1,
+    make(R) {
+      const miss = R.sample(range(12).map(i => i + 1), 3).sort((a, b) => a - b);
+      // keep the empty boxes apart, and always ask for at least one numeral with two or more letters
+      if (miss.some((v, i) => miss.some((w, j) => i !== j && (Math.abs(v - w) === 1 || Math.abs(v - w) === 11)))) return null;
+      if (!miss.some(v => [4, 6, 7, 8, 9, 11, 12].includes(v))) return null;
+      const S = 66, c = S / 2, r = c - 1;
+      const fig = A => {
+        let s = `<circle cx="${c}" cy="${c}" r="${r}" class="face"/>`;
+        for (let i = 0; i < 60; i++) {
+          const a = i * Math.PI / 30, len = i % 5 === 0 ? 2.8 : 1.4;
+          s += line(c + Math.sin(a) * (r - len), c - Math.cos(a) * (r - len), c + Math.sin(a) * r, c - Math.cos(a) * r, i % 5 === 0 ? 'tk2' : 'tk1');
+        }
+        for (let n = 1; n <= 12; n++) {
+          const a = n * Math.PI / 6, rr = r - 8.2, x = c + Math.sin(a) * rr, y = c - Math.cos(a) * rr;
+          if (miss.includes(n)) {
+            s += box(x - 5.5, y - 3.8, 11, 7.6);
+            if (A.show) s += txt(x, y + 1.5, F.roman(n), { size: 4.2, cls: 'ans', bold: true });
+          } else s += txt(x, y + 1.5, F.roman(n), { size: 4.4 });
+        }
+        return svg(S, S, s + `<circle cx="${c}" cy="${c}" r="0.9" class="fillk"/>`);
+      };
+      const value = s => { const v = { I: 1, V: 5, X: 10 }; return [...s].reduce((t, ch, i) => t + (v[ch] < v[s[i + 1]] ? -v[ch] : v[ch]), 0); };
+      return {
+        marks: 1, answer: miss.map(n => `${F.roman(n)} (at ${n})`).join(', '), guide: 'All three correct for the mark.',
+        check: () => miss.every(n => value(F.roman(n)) === n),
+        body: A => `<p>This clock has Roman numerals. Three of them are missing.</p><p>Write the missing Roman numerals in the boxes.</p>${fig(A)}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_10.match-24h', topics: ['Y3_NC_10'], level: 2,
+    make(R) {
+      const [h, k] = R.ints(2, 1, 9), m = 5 * R.int(1, 11);
+      const left = R.shuffle([[h, m], [h + 12, m], [k + 12, m]]);
+      const spare = R.pick([[k, m], [h + 10, m]]);
+      const all = left.concat([spare]);
+      if (new Set(all.map(String)).size < 4) return null;
+      const right = R.shuffle(all);
+      const pairs = left.map((t, i) => [i, right.indexOf(t)]);
+      const parse = s => { const [hm, ap] = s.split(' '), [a, b] = hm.split(':').map(Number); return F.t24((a % 12) + (ap === 'pm' ? 12 : 0), b); };
+      return {
+        marks: 1, answer: left.map(([a, b]) => `${F.t12(a, b)} and ${F.t24(a, b)}`).join(', '),
+        guide: 'All three lines correct for the mark. One 24-hour time is not used.',
+        check: () => pairs.every(([i, j]) => parse(F.t12(...left[i])) === F.t24(...right[j])),
+        body: A => `<p>Draw a line from each time to the 24-hour clock time that matches it.</p>${A.match(left.map(t => F.t12(...t)), right.map(t => F.t24(...t)), pairs)}`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_11: am, pm and comparing times ======================= */
+  add({
+    id: 'Y3_NC_11.day-order', topics: ['Y3_NC_11'], level: 2,
+    make(R) {
+      const events = R.sample(['Swimming', 'Piano lesson', 'Football', 'Shopping', 'Art club', 'Dentist', 'Bike ride', 'Library visit', 'Dance class'], 4);
+      const nAm = R.int(1, 2);
+      const times = range(4).map(i => (i < nAm + 1 ? R.int(7, 11) : R.int(13, 19)) * 60 + 5 * R.int(0, 11));
+      if (new Set(times).size < 4) return null;
+      const t = R.shuffle(times);
+      const rank = t.map(v => 1 + t.filter(w => w < v).length);
+      const shown = t.map(v => F.t12(Math.floor(v / 60), v % 60));
+      // ignoring am and pm must give a different order
+      const face = v => ((Math.floor(v / 60) % 12) || 12) * 60 + v % 60;
+      if (t.every((v, i) => 1 + t.filter(w => face(w) < face(v)).length === rank[i])) return null;
+      const parse = s => { const [hm, ap] = s.split(' '), [a, b] = hm.split(':').map(Number); return ((a % 12) + (ap === 'pm' ? 12 : 0)) * 60 + b; };
+      const who = R.name();
+      return {
+        marks: 1, answer: events.map((e, i) => `${e} ${rank[i]}`).join(', '), guide: 'All four numbers correct for the mark.',
+        check: () => shown.map(parse).slice().sort((a, b) => a - b).every((v, k) => parse(shown[rank.indexOf(k + 1)]) === v),
+        body: A => `<p>Here are the times of some things ${who} does in one day.</p>${A.table(events.map((e, i) => [e, shown[i], { a: rank[i] }]), { head: ['Activity', 'Time', 'Order'] })}<p>Write 1, 2, 3 and 4 to show the order. Write <b>1</b> for the earliest.</p>`,
+      };
+    },
+  });
+
+  /* ======================= Y3_NC_12: days in months and years ======================= */
+  const MONTHS = D.MONTHS;
+  const daysOf = (m, y = 2025) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  add({
+    id: 'Y3_NC_12.circle-months', topics: ['Y3_NC_12'], level: 1,
+    make(R) {
+      const want = R.pick([30, 31]), k = R.int(2, 3);
+      const yes = R.sample(range(12).filter(m => daysOf(m) === want), k);
+      const no = R.sample(range(12).filter(m => daysOf(m) !== want), 6 - k);
+      const list = [...yes, ...no].sort((a, b) => a - b);
+      const idx = range(6).filter(i => yes.includes(list[i]));
+      return {
+        marks: 1, answer: idx.map(i => MONTHS[list[i]]).join(', '), guide: 'All the correct months circled, and no others.',
+        check: () => idx.length === k && list.every((m, i) => ([0, 2, 4, 6, 7, 9, 11].includes(m) ? 31 : m === 1 ? 28 : 30) === want ? idx.includes(i) : !idx.includes(i)),
+        body: A => `<p>Circle <b>all</b> the months in this list that have <b>${want} days</b>.</p>${[0, 3].map(f => A.circle(list.slice(f, f + 3).map(m => MONTHS[m]), idx.filter(i => i >= f && i < f + 3).map(i => i - f))).join('')}`,
+      };
+    },
+  });
+  add({
+    id: 'Y3_NC_12.days-total', topics: ['Y3_NC_12'], level: 3,
+    make(R) {
+      const k = R.chance(0.35) ? 3 : 2, first = R.int(0, 12 - k), ms = range(k).map(i => first + i);
+      const feb = ms.includes(1), leap = feb && R.chance(0.5), year = leap ? 2028 : 2027;
+      const days = ms.map(m => daysOf(m, year)), total = days.reduce((a, b) => a + b, 0), who = R.name();
+      const job = R.pick([['reads a book', 'read'], ['writes in a diary', 'write in the diary'], ['feeds the fish', 'feed the fish'], ['waters a plant', 'water the plant'], ['practises the drums', 'practise the drums']]);
+      const names = ms.map(m => MONTHS[m]);
+      const listText = k === 2 ? `${names[0]} and ${names[1]}` : `${names[0]}, ${names[1]} and ${names[2]}`;
+      const yearText = feb ? (leap ? ' It is a leap year.' : ' It is not a leap year.') : '';
+      return {
+        marks: 2, method: true, answer: `${total} days`,
+        guide: `Award 1 mark for the correct number of days in each month (${days.join(', ')}) with an adding slip, or for one wrong month length added correctly.`,
+        check: () => (Date.UTC(year, first + k, 1) - Date.UTC(year, first, 1)) / 864e5 === total,
+        body: A => `<p>${who} ${job[0]} every day in <b>${listText}</b>.${yearText}</p><p>On how many days does ${who} ${job[1]} altogether?</p>${A.work(`${days.join(' + ')} = ${total}`, 28)}${A.box(total, { unit: 'days' })}`,
+      };
+    },
+  });
+})();
+
 /* Year 3 question generators, part 2.
  * Covers the Year 3 topics that src/gens/y3.js does not, and adds another format for some that it does.
  * Topic ids from src/topics.json. See src/GENERATORS.md.
@@ -5679,7 +7859,8 @@ if (typeof module !== 'undefined') module.exports = RP;
     id: 'Y3_NC_08.missing-side', topics: ['Y3_NC_08'], level: 3,
     make(R) {
       const l = R.int(5, 12), w = R.int(2, l - 1), P = 2 * (l + w);
-      const fig = D.shape({ pts: [[0, 0], [60, 0], [60, 30], [0, 30]], labels: [`${l} cm`, '?'], right: [0, 1, 2, 3] });
+      const h = Math.max(12, Math.round(48 * w / l));
+      const fig = D.shape({ pts: [[0, 0], [48, 0], [48, h], [0, h]], labels: [`${l} cm`, '?'], right: [0, 1, 2, 3] });
       return {
         marks: 2, method: true, answer: `${w} cm`,
         guide: `Award 1 mark for ${P} ${F.minus} ${2 * l} = ${2 * w} with a later slip.`,
@@ -19716,7 +21897,7 @@ if (typeof module !== 'undefined') module.exports = RP;
       return {
         marks: 2, method: true, answer: F.money(ch, ch < 100), guide: `Award 1 mark for the total cost ${F.money(cost, cost < 100)}.`,
         check: () => ch + items[j][1] + items[i][1] === paid,
-        body: A => `${D.priceList({ title: 'School café', items })}<p>${who} buys ${aan(items[i][0])} and ${aan(items[j][0])}.</p><p>${who} pays with a ${F.money(paid).replace('.00', '')} coin. How much change does ${who} get?</p>${A.work(`${F.money(items[i][1], true)} + ${F.money(items[j][1], true)} = ${F.money(cost, cost < 100)}, ${F.money(paid)} ${F.minus} ${F.money(cost, cost < 100)} = ${F.money(ch, ch < 100)}`, 24)}${ch < 100 ? A.box(F.n(ch), { unit: 'p' }) : A.box(pounds(ch), { pre: '£' })}`,
+        body: A => `${D.priceList({ title: 'School café', items })}<p>${who} buys ${aan(items[i][0])} and ${aan(items[j][0])}.</p><p>${who} pays with a ${F.money(paid).replace('.00', '')} ${paid >= 500 ? 'note' : 'coin'}. How much change does ${who} get?</p>${A.work(`${F.money(items[i][1], true)} + ${F.money(items[j][1], true)} = ${F.money(cost, cost < 100)}, ${F.money(paid)} ${F.minus} ${F.money(cost, cost < 100)} = ${F.money(ch, ch < 100)}`, 24)}${ch < 100 ? A.box(F.n(ch), { unit: 'p' }) : A.box(pounds(ch), { pre: '£' })}`,
       };
     },
   });
@@ -21078,7 +23259,7 @@ if (typeof module !== 'undefined') module.exports = RP;
 })();
 
 RP.TOPICS = {"Y1": [{"id": "Y1_001", "year": "Y1", "area": "Number and Place Value", "text": "Recognise and say numbers up to 10, count aloud to 20 and count objects within 10.", "code": "EY-1"}, {"id": "Y1_003", "year": "Y1", "area": "Number and Place Value", "text": "Subitise up to 5 (say how many without counting).", "code": "EY-3"}, {"id": "Y1_004", "year": "Y1", "area": "Number and Place Value", "text": "Compare amounts using more, less and equal (the same).", "code": "EY-4"}, {"id": "Y1_005", "year": "Y1", "area": "Number and Place Value", "text": "Count in ones, starting from any number.", "code": "1NPV–1"}, {"id": "Y1_006", "year": "Y1", "area": "Number and Place Value", "text": "Place numbers to 20 on a number line and compare them.", "code": "1NPV–2"}, {"id": "Y1_002", "year": "Y1", "area": "Number Facts", "text": "Know number facts up to 5.", "code": "EY-2"}, {"id": "Y1_007", "year": "Y1", "area": "Number Facts", "text": "Become fluent in addition and subtraction facts WITHIN 10.", "code": "1NF–1"}, {"id": "Y1_008", "year": "Y1", "area": "Number Facts", "text": "Count forwards in 2s, 5s and 10s (up to 10 steps, from any multiple), and count in odd numbers.", "code": "1NF–2"}, {"id": "new_d_0feya92m_1_mwt8ysyr", "year": "Y1", "area": "Number Facts", "text": "Recall double facts within 10.", "code": null}, {"id": "new_d_0feya92m_2_mwt90v9g", "year": "Y1", "area": "Number Facts", "text": "Recall some number bonds to 10.", "code": null}, {"id": "new_d_0feya92m_3_mwt9542n", "year": "Y1", "area": "Number Facts", "text": "Know odd and even numbers to 10.", "code": null}, {"id": "Y1_009", "year": "Y1", "area": "Addition and Subtraction", "text": "Make numbers TO 10 from 2 parts and split them into parts.", "code": "1AS–1"}, {"id": "Y1_010", "year": "Y1", "area": "Addition and Subtraction", "text": "Read, write and explain number sentences using +, − and =, and link them to real-life situations.", "code": "1AS–2"}, {"id": "Y1_011", "year": "Y1", "area": "Addition and Subtraction", "text": "Recall all number bond facts FOR 10", "code": "1AS–W1"}, {"id": "Y1_012", "year": "Y1", "area": "Geometry", "text": "Recognise common 2D and 3D shapes in any orientation, and know that shapes with the same name can look different.", "code": "1G–1"}, {"id": "Y1_013", "year": "Y1", "area": "Geometry", "text": "Make 2D and 3D shapes from smaller shapes to match an example, turning pieces to fit.", "code": "1G–2"}, {"id": "Y1_NC_01", "year": "Y1", "area": "Number and Place Value", "text": "Count to and across 100, forwards and backwards, from any number.", "nc": true}, {"id": "Y1_NC_02", "year": "Y1", "area": "Number and Place Value", "text": "Read and write numbers to 100 in numerals, and numbers 1 to 20 in words.", "nc": true}, {"id": "Y1_NC_03", "year": "Y1", "area": "Number and Place Value", "text": "Find one more and one less than a number.", "nc": true}, {"id": "Y1_NC_04", "year": "Y1", "area": "Number and Place Value", "text": "Use the language equal to, more than, less than, most and least.", "nc": true}, {"id": "Y1_NC_05", "year": "Y1", "area": "Multiplication and Division", "text": "Solve one-step multiplication and division problems using objects, pictures and arrays.", "nc": true}, {"id": "Y1_NC_06", "year": "Y1", "area": "Fractions", "text": "Recognise, find and name a half and a quarter of an object, shape or quantity.", "nc": true}, {"id": "Y1_NC_07", "year": "Y1", "area": "Measures", "text": "Compare and describe lengths, heights, mass, capacity and volume (longer, heavier, full, half full).", "nc": true}, {"id": "Y1_NC_08", "year": "Y1", "area": "Measures", "text": "Measure and record lengths, mass and capacity using non-standard and simple standard units.", "nc": true}, {"id": "Y1_NC_09", "year": "Y1", "area": "Money", "text": "Recognise and know the value of different coins and notes.", "nc": true}, {"id": "Y1_NC_10", "year": "Y1", "area": "Time", "text": "Order events in time (before, after, first, today, tomorrow, morning, evening).", "nc": true}, {"id": "Y1_NC_11", "year": "Y1", "area": "Time", "text": "Know the days of the week, the months and the language of dates.", "nc": true}, {"id": "Y1_NC_12", "year": "Y1", "area": "Time", "text": "Tell the time to the hour and half past the hour, and draw the hands on a clock.", "nc": true}, {"id": "Y1_NC_13", "year": "Y1", "area": "Geometry", "text": "Describe position, direction and movement, including whole, half, quarter and three-quarter turns.", "nc": true}], "Y2": [{"id": "Y2_004", "year": "Y2", "area": "Number and Place Value", "text": "Recognise the place value of each digit in two-digit numbers, and compose and decompose two-digit numbers using standard and non-standard partitioning.", "code": "2NPV–1"}, {"id": "Y2_005", "year": "Y2", "area": "Number Facts", "text": "Be secure and fluent in addition and subtraction facts within 10.", "code": "2NF–1"}, {"id": "Y2_006", "year": "Y2", "area": "Addition and Subtraction", "text": "Add and subtract across 10.", "code": "2AS–1"}, {"id": "Y2_007", "year": "Y2", "area": "Addition and Subtraction", "text": "Understand subtraction as finding the difference, and answer \"How many more…?\" questions.", "code": "2AS–2"}, {"id": "Y2_008", "year": "Y2", "area": "Addition and Subtraction", "text": "Add or subtract ones, or tens, to or from a 2-digit number using known facts.", "code": "2AS–3"}, {"id": "Y2_009", "year": "Y2", "area": "Addition and Subtraction", "text": "Add and subtract any two 2-digit numbers using known facts.", "code": "2AS–4"}, {"id": "new_d_n8bvzswy_6_mwuw8e4i", "year": "Y2", "area": "Addition and Subtraction", "text": "Use a written method to add two 2-digit numbers.", "code": null}, {"id": "new_d_n8bvzswy_7_mwuwbak7", "year": "Y2", "area": "Addition and Subtraction", "text": "Use a written method to subtract one 2-digit number from another.", "code": null}, {"id": "Y2_010", "year": "Y2", "area": "Multiplication and Division", "text": "Write repeated addition as multiplication and find the answer, using the 2, 5 and 10 times tables.", "code": "2MD–1"}, {"id": "Y2_011", "year": "Y2", "area": "Multiplication and Division", "text": "Solve \"How many groups?\" problems using a missing-number multiplication or a division (grouping).", "code": "2MD–2"}, {"id": "new_d_n8bvzswy_8_mwuwda97", "year": "Y2", "area": "Fractions", "text": "Recognise fractions as equal parts of a whole shape or a set of objects.", "code": null}, {"id": "Y2_012", "year": "Y2", "area": "Geometry", "text": "Describe the properties of 2D and 3D shapes using precise vocabulary, and compare shapes by their properties.", "code": "2G–1"}, {"id": "Y2_NC_01", "year": "Y2", "area": "Number and Place Value", "text": "Count in steps of 2, 3 and 5 from 0, and in tens from any number.", "nc": true}, {"id": "Y2_NC_02", "year": "Y2", "area": "Number and Place Value", "text": "Read and write numbers to 100 in numerals and words.", "nc": true}, {"id": "Y2_NC_03", "year": "Y2", "area": "Number and Place Value", "text": "Compare and order numbers from 0 to 100 using <, > and =.", "nc": true}, {"id": "Y2_NC_04", "year": "Y2", "area": "Addition and Subtraction", "text": "Add three one-digit numbers.", "nc": true}, {"id": "Y2_NC_05", "year": "Y2", "area": "Addition and Subtraction", "text": "Know addition can be done in any order but subtraction cannot, and use the inverse to check answers.", "nc": true}, {"id": "Y2_NC_06", "year": "Y2", "area": "Multiplication and Division", "text": "Recognise odd and even numbers.", "nc": true}, {"id": "Y2_NC_07", "year": "Y2", "area": "Multiplication and Division", "text": "Write and work out multiplication and division sentences using ×, ÷ and =, and know multiplication can be done in any order.", "nc": true}, {"id": "Y2_NC_08", "year": "Y2", "area": "Fractions", "text": "Find and write 1/3, 1/4, 2/4 and 3/4 of a length, shape, set of objects or quantity.", "nc": true}, {"id": "Y2_NC_09", "year": "Y2", "area": "Fractions", "text": "Know that 2/4 is equivalent to 1/2.", "nc": true}, {"id": "Y2_NC_10", "year": "Y2", "area": "Measures", "text": "Choose and use standard units to measure length (m, cm), mass (kg, g), temperature (°C) and capacity (l, ml), reading scales to the nearest unit.", "nc": true}, {"id": "Y2_NC_11", "year": "Y2", "area": "Measures", "text": "Compare and order lengths, mass and capacity using >, < and =.", "nc": true}, {"id": "Y2_NC_12", "year": "Y2", "area": "Money", "text": "Use the £ and p symbols, and combine coins to make a given amount.", "nc": true}, {"id": "Y2_NC_13", "year": "Y2", "area": "Money", "text": "Solve simple money problems, including giving change.", "nc": true}, {"id": "Y2_NC_14", "year": "Y2", "area": "Time", "text": "Tell and write the time to five minutes, including quarter past and quarter to, and draw the hands on a clock.", "nc": true}, {"id": "Y2_NC_15", "year": "Y2", "area": "Time", "text": "Know the number of minutes in an hour and hours in a day, and compare and order intervals of time.", "nc": true}, {"id": "Y2_NC_16", "year": "Y2", "area": "Statistics", "text": "Read and make simple pictograms, tally charts, block diagrams and tables.", "nc": true}, {"id": "Y2_NC_17", "year": "Y2", "area": "Statistics", "text": "Answer questions by counting, totalling and comparing the data in each category.", "nc": true}, {"id": "Y2_NC_18", "year": "Y2", "area": "Geometry", "text": "Identify 2D shapes on the faces of 3D shapes.", "nc": true}, {"id": "Y2_NC_19", "year": "Y2", "area": "Geometry", "text": "Describe position and movement, including turns clockwise and anticlockwise and right angles as quarter turns.", "nc": true}, {"id": "Y2_NC_20", "year": "Y2", "area": "Geometry", "text": "Make and continue patterns and sequences of shapes and objects.", "nc": true}], "Y3": [{"id": "Y3_004", "year": "Y3", "area": "Number and Place Value", "text": "Know 10 tens = 1 hundred (100 is 10 times 10), and use it to find how many tens are in multiples of 10 up to 990.", "code": "3NPV–1"}, {"id": "Y3_005", "year": "Y3", "area": "Number and Place Value", "text": "Recognise the place value of each digit in three-digit numbers, and compose and decompose three-digit numbers using standard and non-standard partitioning.", "code": "3NPV–2"}, {"id": "Y3_006", "year": "Y3", "area": "Number and Place Value", "text": "Place any 3-digit number on a number line, and name the multiples of 10 and 100 either side of it.", "code": "3NPV–3"}, {"id": "Y3_007", "year": "Y3", "area": "Number and Place Value", "text": "Split 100 into 2, 4, 5 or 10 equal parts, and read scales marked in these steps (50s, 25s, 20s, 10s).", "code": "3NPV–4"}, {"id": "Y3_008", "year": "Y3", "area": "Number Facts", "text": "Be fluent in addition and subtraction facts that cross 10.", "code": "3NF–1"}, {"id": "Y3_009", "year": "Y3", "area": "Number Facts", "text": "Recall the 2, 4, 5, 8 and 10 times tables and their division facts, and recognise multiples of these numbers.", "code": "3NF–2"}, {"id": "Y3_010", "year": "Y3", "area": "Number Facts", "text": "Use known facts to work out facts 10 times bigger.", "code": "3NF–3"}, {"id": "new_d_gyjsomge_2_mwtavua1", "year": "Y3", "area": "Number Facts", "text": "Recall the 2, 5 and 10 times tables and their division facts, and recognise multiples of these numbers.", "code": null}, {"id": "new_d_n8bvzswy_9_mwuwlh5c", "year": "Y3", "area": "Number Facts", "text": "Count in multiples of 3 and 6.", "code": null}, {"id": "Y3_011", "year": "Y3", "area": "Addition and Subtraction", "text": "Find complements to 100.", "code": "3AS–1"}, {"id": "Y3_012", "year": "Y3", "area": "Addition and Subtraction", "text": "Add and subtract up to three-digit numbers using column methods.", "code": "3AS–2"}, {"id": "Y3_013", "year": "Y3", "area": "Addition and Subtraction", "text": "Understand addition and subtraction as inverses using part–whole models, and know addition can be done in any order but subtraction cannot.", "code": "3AS–3"}, {"id": "Y3_014", "year": "Y3", "area": "Multiplication and Division", "text": "Apply known multiplication and division facts to solve problems in context, including sharing and grouping.", "code": "3MD–1"}, {"id": "Y3_015", "year": "Y3", "area": "Fractions", "text": "Read and write proper fractions for parts of a whole split into equal parts.", "code": "3F–1"}, {"id": "Y3_016", "year": "Y3", "area": "Fractions", "text": "Find unit fractions of amounts using division facts.", "code": "3F–2"}, {"id": "Y3_017", "year": "Y3", "area": "Fractions", "text": "Place any fraction between 0 and 1 on a number line.", "code": "3F–3"}, {"id": "Y3_018", "year": "Y3", "area": "Fractions", "text": "Add and subtract fractions with the same denominator, within 1.", "code": "3F–4"}, {"id": "Y3_019", "year": "Y3", "area": "Geometry", "text": "Recognise right angles in shapes (in any orientation) and as a quarter turn.", "code": "3G–1"}, {"id": "Y3_020", "year": "Y3", "area": "Geometry", "text": "Draw polygons by joining marked points, and identify parallel and perpendicular sides.", "code": "3G–2"}, {"id": "Y3_NC_01", "year": "Y3", "area": "Number and Place Value", "text": "Count from 0 in multiples of 50 and 100, and find 10 or 100 more or less than a number.", "nc": true}, {"id": "Y3_NC_02", "year": "Y3", "area": "Number and Place Value", "text": "Compare and order numbers up to 1,000.", "nc": true}, {"id": "Y3_NC_03", "year": "Y3", "area": "Multiplication and Division", "text": "Multiply a 2-digit number by a 1-digit number, mentally and using a written method.", "nc": true}, {"id": "Y3_NC_04", "year": "Y3", "area": "Fractions", "text": "Count up and down in tenths, and know tenths come from dividing by 10.", "nc": true}, {"id": "Y3_NC_05", "year": "Y3", "area": "Fractions", "text": "Recognise and show equivalent fractions with small denominators.", "nc": true}, {"id": "Y3_NC_06", "year": "Y3", "area": "Fractions", "text": "Compare and order unit fractions, and fractions with the same denominator.", "nc": true}, {"id": "Y3_NC_07", "year": "Y3", "area": "Measures", "text": "Measure, compare, add and subtract lengths (m, cm, mm), mass (kg, g) and capacity (l, ml).", "nc": true}, {"id": "Y3_NC_08", "year": "Y3", "area": "Measures", "text": "Measure the perimeter of simple 2D shapes.", "nc": true}, {"id": "Y3_NC_09", "year": "Y3", "area": "Money", "text": "Add and subtract amounts of money and give change, using £ and p.", "nc": true}, {"id": "Y3_NC_10", "year": "Y3", "area": "Time", "text": "Tell and write the time from an analogue clock (including Roman numerals I to XII) and 12-hour and 24-hour clocks.", "nc": true}, {"id": "Y3_NC_11", "year": "Y3", "area": "Time", "text": "Read time to the nearest minute, use am and pm, and record and compare times in seconds, minutes and hours.", "nc": true}, {"id": "Y3_NC_12", "year": "Y3", "area": "Time", "text": "Know the number of seconds in a minute and the number of days in each month, year and leap year.", "nc": true}, {"id": "Y3_NC_13", "year": "Y3", "area": "Statistics", "text": "Read and present data in bar charts, pictograms and tables.", "nc": true}, {"id": "Y3_NC_14", "year": "Y3", "area": "Statistics", "text": "Answer one-step and two-step questions using scaled bar charts, pictograms and tables.", "nc": true}, {"id": "Y3_NC_15", "year": "Y3", "area": "Geometry", "text": "Recognise 3D shapes in different orientations, and describe them.", "nc": true}, {"id": "Y3_NC_16", "year": "Y3", "area": "Geometry", "text": "Identify whether angles are greater or less than a right angle, and identify horizontal and vertical lines.", "nc": true}], "Y4": [{"id": "Y4_004", "year": "Y4", "area": "Number and Place Value", "text": "Know 10 hundreds = 1 thousand (1,000 is 10 times 100), and use it to find how many hundreds are in multiples of 100.", "code": "4NPV–1"}, {"id": "Y4_005", "year": "Y4", "area": "Number and Place Value", "text": "Know the value of each digit in a 4-digit number, and partition it in standard and non-standard ways.", "code": "4NPV–2"}, {"id": "Y4_006", "year": "Y4", "area": "Number and Place Value", "text": "Place any 4-digit number on a number line, name the multiples of 100 and 1,000 either side, and round to the nearest 100 and 1,000.", "code": "4NPV–3"}, {"id": "Y4_007", "year": "Y4", "area": "Number and Place Value", "text": "Split 1,000 into 2, 4, 5 or 10 equal parts, and read scales marked in these steps (500s, 250s, 200s, 100s).", "code": "4NPV–4"}, {"id": "Y4_008", "year": "Y4", "area": "Number Facts", "text": "Recall all multiplication and division facts up to 12 × 12, and recognise multiples.", "code": "4NF–1"}, {"id": "Y4_010", "year": "Y4", "area": "Number Facts", "text": "Use known facts to work out facts 100 times bigger.", "code": "4NF–3"}, {"id": "new_d_n8bvzswy_10_mwuwr70v", "year": "Y4", "area": "Number Facts", "text": "Know the 11 and 12 times tables.", "code": null}, {"id": "new_d_n8bvzswy_1_mwtaspor", "year": "Y4", "area": "Number Facts", "text": "Know the 3 and 6 times tables.", "code": null}, {"id": "new_d_n8bvzswy_2_mwtatg2a", "year": "Y4", "area": "Number Facts", "text": "Know the 7 and 9 times tables.", "code": null}, {"id": "Y4_009", "year": "Y4", "area": "Multiplication and Division", "text": "Divide 2-digit numbers by 1-digit numbers with remainders, and decide what the remainder means in context (round up, round down or ignore).", "code": "4NF–2"}, {"id": "Y4_011", "year": "Y4", "area": "Multiplication and Division", "text": "Multiply and divide whole numbers by 10 and 100 (whole-number answers only), understanding this as making them 10 or 100 times the size.", "code": "4MD–1"}, {"id": "Y4_012", "year": "Y4", "area": "Multiplication and Division", "text": "Rearrange multiplication and division number sentences, and know multiplication can be done in any order.", "code": "4MD–2"}, {"id": "Y4_013", "year": "Y4", "area": "Multiplication and Division", "text": "Use the distributive law to multiply (e.g. 6 × 14 = 6 × 10 + 6 × 4).", "code": "4MD–3"}, {"id": "Y4_014", "year": "Y4", "area": "Fractions", "text": "Place mixed numbers on a number line and reason about where they sit.", "code": "4F–1"}, {"id": "Y4_015", "year": "Y4", "area": "Fractions", "text": "Convert between mixed numbers and improper fractions.", "code": "4F–2"}, {"id": "Y4_016", "year": "Y4", "area": "Fractions", "text": "Add and subtract mixed numbers and improper fractions with the same denominator, including crossing whole numbers.", "code": "4F–3"}, {"id": "Y4_017", "year": "Y4", "area": "Geometry", "text": "Plot polygons from coordinates in the first quadrant, and translate them.", "code": "4G–1"}, {"id": "Y4_018", "year": "Y4", "area": "Geometry", "text": "Know the properties of polygons, including that regular polygons have equal sides and equal angles", "code": "4G–2"}, {"id": "Y4_019", "year": "Y4", "area": "Geometry", "text": "Find lines of symmetry in 2D shapes in any orientation, reflect shapes in a line, and complete symmetric figures.", "code": "4G–3"}, {"id": "new_d_wug7dgn3_1_mwuwv9x9", "year": "Y4", "area": "Geometry", "text": "Calculate the perimeter of regular and irregular polygons.", "code": null}, {"id": "Y4_NC_01", "year": "Y4", "area": "Number and Place Value", "text": "Count in multiples of 6, 7, 9, 25 and 1,000, and find 1,000 more or less than a number.", "nc": true}, {"id": "Y4_NC_02", "year": "Y4", "area": "Number and Place Value", "text": "Count backwards through zero to include negative numbers.", "nc": true}, {"id": "Y4_NC_03", "year": "Y4", "area": "Number and Place Value", "text": "Compare and order numbers beyond 1,000, and round to the nearest 10, 100 or 1,000.", "nc": true}, {"id": "Y4_NC_04", "year": "Y4", "area": "Number and Place Value", "text": "Read Roman numerals to 100 (I to C).", "nc": true}, {"id": "Y4_NC_05", "year": "Y4", "area": "Addition and Subtraction", "text": "Add and subtract numbers with up to 4 digits using column methods.", "nc": true}, {"id": "Y4_NC_06", "year": "Y4", "area": "Addition and Subtraction", "text": "Estimate, and use the inverse to check answers.", "nc": true}, {"id": "Y4_NC_07", "year": "Y4", "area": "Multiplication and Division", "text": "Multiply 2-digit and 3-digit numbers by a 1-digit number using the formal written method.", "nc": true}, {"id": "Y4_NC_08", "year": "Y4", "area": "Multiplication and Division", "text": "Multiply three numbers together, and recognise factor pairs.", "nc": true}, {"id": "Y4_NC_09", "year": "Y4", "area": "Multiplication and Division", "text": "Solve scaling and correspondence problems (e.g. 3 hats and 4 coats make 12 outfits).", "nc": true}, {"id": "Y4_NC_10", "year": "Y4", "area": "Fractions", "text": "Recognise families of equivalent fractions.", "nc": true}, {"id": "Y4_NC_11", "year": "Y4", "area": "Fractions", "text": "Count in hundredths, and know hundredths come from dividing by 100.", "nc": true}, {"id": "Y4_NC_12", "year": "Y4", "area": "Fractions", "text": "Know the decimal equivalents of tenths, hundredths, 1/4, 1/2 and 3/4.", "nc": true}, {"id": "Y4_NC_13", "year": "Y4", "area": "Fractions", "text": "Divide 1-digit and 2-digit numbers by 10 and 100, giving tenths and hundredths.", "nc": true}, {"id": "Y4_NC_14", "year": "Y4", "area": "Fractions", "text": "Round decimals with 1 decimal place to the nearest whole number, and compare numbers with up to 2 decimal places.", "nc": true}, {"id": "Y4_NC_15", "year": "Y4", "area": "Fractions", "text": "Find fractions of amounts, including non-unit fractions.", "nc": true}, {"id": "Y4_NC_16", "year": "Y4", "area": "Measures", "text": "Convert between units of measure (e.g. km and m, kg and g, l and ml).", "nc": true}, {"id": "Y4_NC_17", "year": "Y4", "area": "Measures", "text": "Find the area of rectilinear shapes by counting squares.", "nc": true}, {"id": "Y4_NC_18", "year": "Y4", "area": "Money", "text": "Estimate, compare and calculate with money in £ and p, including decimals.", "nc": true}, {"id": "Y4_NC_19", "year": "Y4", "area": "Time", "text": "Read, write and convert between analogue and digital 12-hour and 24-hour clocks.", "nc": true}, {"id": "Y4_NC_20", "year": "Y4", "area": "Time", "text": "Convert between units of time (hours and minutes, minutes and seconds, years and months, weeks and days).", "nc": true}, {"id": "Y4_NC_21", "year": "Y4", "area": "Statistics", "text": "Read and present data in bar charts and time graphs.", "nc": true}, {"id": "Y4_NC_22", "year": "Y4", "area": "Statistics", "text": "Solve comparison, sum and difference problems using bar charts, tables and time graphs.", "nc": true}, {"id": "Y4_NC_23", "year": "Y4", "area": "Geometry", "text": "Compare and classify shapes, including types of quadrilateral and triangle.", "nc": true}, {"id": "Y4_NC_24", "year": "Y4", "area": "Geometry", "text": "Identify acute and obtuse angles, and order angles up to two right angles.", "nc": true}], "Y5": [{"id": "Y5_004", "year": "Y5", "area": "Number and Place Value", "text": "Know 10 tenths = 1, 100 hundredths = 1 and 10 hundredths = 1 tenth, and that each place is 10 times the size of the one to its right.", "code": "5NPV–1"}, {"id": "Y5_005", "year": "Y5", "area": "Number and Place Value", "text": "Know the value of each digit in numbers with up to 2 decimal places, and partition them in standard and non-standard ways.", "code": "5NPV–2"}, {"id": "Y5_006", "year": "Y5", "area": "Number and Place Value", "text": "Place any number with up to 2 decimal places on a number line, name the whole numbers and tenths either side, and round to the nearest whole and tenth.", "code": "5NPV–3"}, {"id": "Y5_007", "year": "Y5", "area": "Number and Place Value", "text": "Split 1 into 2, 4, 5 or 10 equal parts, and read scales marked in these steps (0.5, 0.25, 0.2, 0.1).", "code": "5NPV–4"}, {"id": "Y5_009", "year": "Y5", "area": "Number Facts", "text": "Use all multiplication facts fluently in multiplication, division and fraction calculations.", "code": "5NF–1"}, {"id": "Y5_010", "year": "Y5", "area": "Number Facts", "text": "Use known facts to work out facts with tenths and hundredths.", "code": "5NF–2"}, {"id": "Y5_011", "year": "Y5", "area": "Multiplication and Division", "text": "Multiply and divide numbers by 10 and 100, including where the answer is a decimal.", "code": "5MD–1"}, {"id": "Y5_012", "year": "Y5", "area": "Multiplication and Division", "text": "Find factors, multiples and prime numbers.", "code": "5MD–2"}, {"id": "Y5_013", "year": "Y5", "area": "Multiplication and Division", "text": "Multiply numbers up to 4 digits by a 1-digit number using short multiplication.", "code": "5MD–3"}, {"id": "Y5_014", "year": "Y5", "area": "Multiplication and Division", "text": "Divide numbers up to 4 digits by a 1-digit number using short division, and decide what the remainder means in context.", "code": "5MD–4"}, {"id": "new_d_n8bvzswy_3_mwtbupcg", "year": "Y5", "area": "Multiplication and Division", "text": "Multiply a 4-digit number by a 2-digit number using long multiplication.", "code": null}, {"id": "Y5_015", "year": "Y5", "area": "Fractions", "text": "Find non-unit fractions of amounts.", "code": "5F–1"}, {"id": "Y5_016", "year": "Y5", "area": "Fractions", "text": "Find equivalent fractions, knowing they are equal and represent the same amount", "code": "5F–2"}, {"id": "Y5_017", "year": "Y5", "area": "Fractions", "text": "Recall decimal equivalents of halves, quarters, fifths and tenths.", "code": "5F–3"}, {"id": "new_d_jfakw8p7_1_mwt91rg3", "year": "Y5", "area": "Fractions", "text": "Add and subtract fractions with different denominators.", "code": null}, {"id": "new_d_jfakw8p7_2_mwt92zzm", "year": "Y5", "area": "Fractions", "text": "Add mixed numbers.", "code": null}, {"id": "new_d_n8bvzswy_5_mwtc8jz9", "year": "Y5", "area": "Fractions", "text": "Subtract mixed numbers.", "code": null}, {"id": "Y5_018", "year": "Y5", "area": "Geometry", "text": "Compare and estimate angles in degrees", "code": "5G–1"}, {"id": "Y5_019", "year": "Y5", "area": "Geometry", "text": "Compare areas, and calculate the area of rectangles, squares and composite rectilinear shapes in square units.", "code": "5G–2"}, {"id": "new_d_n8bvzswy_4_mwtc1a4g", "year": "Y5", "area": "Geometry", "text": "Measure and draw angles in degrees.", "code": null}, {"id": "Y5_008", "year": "Y5", "area": "Measures", "text": "Convert between units of measure, including with simple decimals and fractions.", "code": "5NPV–5"}, {"id": "Y5_NC_01", "year": "Y5", "area": "Number and Place Value", "text": "Read, write, order and compare numbers up to 1,000,000, and count in powers of 10.", "nc": true}, {"id": "Y5_NC_02", "year": "Y5", "area": "Number and Place Value", "text": "Use negative numbers in context, and count forwards and backwards through zero.", "nc": true}, {"id": "Y5_NC_03", "year": "Y5", "area": "Number and Place Value", "text": "Round any number up to 1,000,000 to the nearest 10, 100, 1,000, 10,000 or 100,000.", "nc": true}, {"id": "Y5_NC_04", "year": "Y5", "area": "Number and Place Value", "text": "Read Roman numerals to 1,000 (M), including years.", "nc": true}, {"id": "Y5_NC_05", "year": "Y5", "area": "Addition and Subtraction", "text": "Add and subtract whole numbers with more than 4 digits, using column methods and mentally.", "nc": true}, {"id": "Y5_NC_06", "year": "Y5", "area": "Addition and Subtraction", "text": "Use rounding to estimate and check answers, and solve multi-step problems.", "nc": true}, {"id": "Y5_NC_07", "year": "Y5", "area": "Multiplication and Division", "text": "Know square and cube numbers and the notation for them (² and ³).", "nc": true}, {"id": "Y5_NC_08", "year": "Y5", "area": "Multiplication and Division", "text": "Know prime numbers up to 19, prime factors and composite numbers.", "nc": true}, {"id": "Y5_NC_09", "year": "Y5", "area": "Multiplication and Division", "text": "Solve problems involving scaling by simple fractions and simple rates.", "nc": true}, {"id": "Y5_NC_10", "year": "Y5", "area": "Fractions", "text": "Compare and order fractions whose denominators are multiples of the same number.", "nc": true}, {"id": "Y5_NC_11", "year": "Y5", "area": "Fractions", "text": "Multiply proper fractions and mixed numbers by whole numbers.", "nc": true}, {"id": "Y5_NC_12", "year": "Y5", "area": "Fractions", "text": "Read and write decimals as fractions, including thousandths.", "nc": true}, {"id": "Y5_NC_13", "year": "Y5", "area": "Fractions", "text": "Read, write, order, compare and round numbers with up to 3 decimal places.", "nc": true}, {"id": "Y5_NC_14", "year": "Y5", "area": "Fractions", "text": "Know what per cent means, and write percentages as fractions out of 100 and as decimals.", "nc": true}, {"id": "Y5_NC_15", "year": "Y5", "area": "Fractions", "text": "Solve problems using 1/2, 1/4, 1/5, 2/5, 4/5 and fractions with denominators of 10 or 25 as percentages.", "nc": true}, {"id": "Y5_NC_16", "year": "Y5", "area": "Measures", "text": "Know approximate equivalents between metric units and inches, pounds and pints.", "nc": true}, {"id": "Y5_NC_17", "year": "Y5", "area": "Measures", "text": "Find the perimeter of composite rectilinear shapes in cm and m.", "nc": true}, {"id": "Y5_NC_18", "year": "Y5", "area": "Measures", "text": "Estimate volume and capacity.", "nc": true}, {"id": "Y5_NC_19", "year": "Y5", "area": "Money", "text": "Solve money problems with all four operations, using decimal notation and scaling.", "nc": true}, {"id": "Y5_NC_20", "year": "Y5", "area": "Time", "text": "Solve problems converting between units of time.", "nc": true}, {"id": "Y5_NC_21", "year": "Y5", "area": "Statistics", "text": "Solve comparison, sum and difference problems using a line graph.", "nc": true}, {"id": "Y5_NC_22", "year": "Y5", "area": "Statistics", "text": "Complete, read and interpret tables, including timetables.", "nc": true}, {"id": "Y5_NC_23", "year": "Y5", "area": "Geometry", "text": "Identify 3D shapes, including cubes and cuboids, from 2D drawings.", "nc": true}, {"id": "Y5_NC_24", "year": "Y5", "area": "Geometry", "text": "Know angles at a point add to 360°, angles on a straight line add to 180°, and other multiples of 90°.", "nc": true}, {"id": "Y5_NC_25", "year": "Y5", "area": "Geometry", "text": "Use the properties of rectangles to find missing lengths and angles.", "nc": true}, {"id": "Y5_NC_26", "year": "Y5", "area": "Geometry", "text": "Tell regular and irregular polygons apart by reasoning about sides and angles.", "nc": true}, {"id": "Y5_NC_27", "year": "Y5", "area": "Geometry", "text": "Describe the position of a shape after a reflection or translation.", "nc": true}], "Y6": [{"id": "Y6_004", "year": "Y6", "area": "Number and Place Value", "text": "Understand the relationship between powers of 10 from 1 hundredth to 10 million", "code": "6NPV–1"}, {"id": "Y6_005", "year": "Y6", "area": "Number and Place Value", "text": "Know the value of each digit in numbers up to 10 million, and in decimals, and partition them in standard and non-standard ways.", "code": "6NPV–2"}, {"id": "Y6_006", "year": "Y6", "area": "Number and Place Value", "text": "Place any number up to 10 million, including decimals, on a number line, and round numbers, including in context.", "code": "6NPV–3"}, {"id": "Y6_007", "year": "Y6", "area": "Number and Place Value", "text": "Split any power of 10 (0.01 to 10 million) into 2, 4, 5 or 10 equal parts, and read scales divided in these steps.", "code": "6NPV–4"}, {"id": "new_d_n8bvzswy_11_mwux59o2", "year": "Y6", "area": "Number and Place Value", "text": "Use place value to make a given number 10, 100, 1,000, 1 tenth, 1 hundredth or 1 thousandth times the size (multiply and divide by 10, 100 and 1,000).", "code": null}, {"id": "Y6_008", "year": "Y6", "area": "Addition and Subtraction", "text": "Describe how 2 numbers are related by addition (e.g. 4 more) or by multiplication (e.g. 3 times as many).", "code": "6AS/MD–1"}, {"id": "Y6_009", "year": "Y6", "area": "Addition and Subtraction", "text": "Use a known calculation to work out related ones (e.g. 24 × 3 = 72, so 24 × 30 = 720).", "code": "6AS/MD–2"}, {"id": "new_d_afe4i7p9_6_mwt9hhe3", "year": "Y6", "area": "Multiplication and Division", "text": "Multiply a 4-digit number by a 2-digit number using compact column multiplication.", "code": null}, {"id": "new_d_afe4i7p9_7_mwt9ixue", "year": "Y6", "area": "Multiplication and Division", "text": "Divide a 3, 4 or 5-digit number by a 2-digit number using long division.", "code": null}, {"id": "Y6_012", "year": "Y6", "area": "Fractions", "text": "Recognise when fractions can be simplified, and use common factors to simplify fractions.", "code": "6F–1"}, {"id": "Y6_013", "year": "Y6", "area": "Fractions", "text": "Write fractions with a common denominator to compare fractions that are close in value.", "code": "6F–2"}, {"id": "Y6_014", "year": "Y6", "area": "Fractions", "text": "Compare fractions with different denominators (including above 1) by reasoning, and choose when to use a common denominator instead.", "code": "6F–3"}, {"id": "new_d_afe4i7p9_1_mwt90ef5", "year": "Y6", "area": "Fractions", "text": "Find common denominators to calculate with fractions.", "code": null}, {"id": "new_d_afe4i7p9_2_mwt94swa", "year": "Y6", "area": "Fractions", "text": "Find percentages of amounts.", "code": null}, {"id": "new_d_afe4i7p9_3_mwt95bye", "year": "Y6", "area": "Fractions", "text": "Compare fractions, decimals and percentages.", "code": null}, {"id": "Y6_010", "year": "Y6", "area": "Ratio and Proportion", "text": "Solve problems involving ratio relationships.", "code": "6AS/MD–3"}, {"id": "Y6_011", "year": "Y6", "area": "Algebra", "text": "Solve problems with 2 unknowns.", "code": "6AS/MD–4"}, {"id": "Y6_015", "year": "Y6", "area": "Geometry", "text": "Draw, make and split shapes from given properties (lengths, angles, area), and solve related problems.", "code": "6G–1"}, {"id": "new_d_afe4i7p9_4_mwt9atwl", "year": "Y6", "area": "Geometry", "text": "Reflect and translate shapes.", "code": null}, {"id": "new_d_afe4i7p9_5_mwt9fuwx", "year": "Y6", "area": "Time", "text": "Tell the time and solve time problems.", "code": null}, {"id": "Y6_NC_01", "year": "Y6", "area": "Number and Place Value", "text": "Use negative numbers in context, and calculate intervals across zero.", "nc": true}, {"id": "Y6_NC_02", "year": "Y6", "area": "Multiplication and Division", "text": "Divide numbers up to 4 digits by a 2-digit number using short division where appropriate.", "nc": true}, {"id": "Y6_NC_03", "year": "Y6", "area": "Multiplication and Division", "text": "Use the order of operations, and estimate to check answers.", "nc": true}, {"id": "Y6_NC_04", "year": "Y6", "area": "Multiplication and Division", "text": "Find common factors, common multiples and prime numbers.", "nc": true}, {"id": "Y6_NC_05", "year": "Y6", "area": "Fractions", "text": "Multiply simple proper fractions, and divide proper fractions by whole numbers.", "nc": true}, {"id": "Y6_NC_06", "year": "Y6", "area": "Fractions", "text": "Convert a fraction to a decimal, and multiply and divide decimals by whole numbers.", "nc": true}, {"id": "Y6_NC_07", "year": "Y6", "area": "Ratio and Proportion", "text": "Solve problems with missing values using multiplication and division facts.", "nc": true}, {"id": "Y6_NC_08", "year": "Y6", "area": "Ratio and Proportion", "text": "Solve problems with similar shapes where the scale factor is known or can be found.", "nc": true}, {"id": "Y6_NC_09", "year": "Y6", "area": "Ratio and Proportion", "text": "Solve problems involving unequal sharing and grouping.", "nc": true}, {"id": "Y6_NC_10", "year": "Y6", "area": "Algebra", "text": "Use simple formulae, and generate and describe linear number sequences.", "nc": true}, {"id": "Y6_NC_11", "year": "Y6", "area": "Algebra", "text": "Express missing-number problems algebraically.", "nc": true}, {"id": "Y6_NC_12", "year": "Y6", "area": "Algebra", "text": "List all the possibilities for combinations of two variables.", "nc": true}, {"id": "Y6_NC_13", "year": "Y6", "area": "Measures", "text": "Use, read, write and convert units of measure with up to 3 decimal places, and convert between miles and km.", "nc": true}, {"id": "Y6_NC_14", "year": "Y6", "area": "Measures", "text": "Recognise that shapes with the same area can have different perimeters, and vice versa.", "nc": true}, {"id": "Y6_NC_15", "year": "Y6", "area": "Measures", "text": "Find the area of parallelograms and triangles.", "nc": true}, {"id": "Y6_NC_16", "year": "Y6", "area": "Measures", "text": "Find the volume of cubes and cuboids (cm³, m³).", "nc": true}, {"id": "Y6_NC_17", "year": "Y6", "area": "Geometry", "text": "Recognise, describe and build 3D shapes, including making nets.", "nc": true}, {"id": "Y6_NC_18", "year": "Y6", "area": "Geometry", "text": "Find unknown angles in triangles, quadrilaterals and regular polygons, and vertically opposite angles.", "nc": true}, {"id": "Y6_NC_19", "year": "Y6", "area": "Geometry", "text": "Name parts of a circle (radius, diameter, circumference), and know the diameter is twice the radius.", "nc": true}, {"id": "Y6_NC_20", "year": "Y6", "area": "Geometry", "text": "Describe positions on the full coordinate grid (all four quadrants).", "nc": true}, {"id": "Y6_NC_21", "year": "Y6", "area": "Statistics", "text": "Read and make pie charts and line graphs, and use them to solve problems.", "nc": true}, {"id": "Y6_NC_22", "year": "Y6", "area": "Statistics", "text": "Calculate and interpret the mean as an average.", "nc": true}]};
-RP.VERSION = '28.11.26i';
+RP.VERSION = '28.11.26j';
 /* Reasoning Papers: the page (topic ticks, paper preview, mark scheme, printing). */
 (function () {
   const F = RP.F;

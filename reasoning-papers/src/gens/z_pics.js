@@ -180,7 +180,7 @@
       return {
         marks: 2, method: true, answer: F.money(ch, ch < 100), guide: `Award 1 mark for the total cost ${F.money(cost, cost < 100)}.`,
         check: () => ch + items[j][1] + items[i][1] === paid,
-        body: A => `${D.priceList({ title: 'School café', items })}<p>${who} buys ${aan(items[i][0])} and ${aan(items[j][0])}.</p><p>${who} pays with a ${F.money(paid).replace('.00', '')} coin. How much change does ${who} get?</p>${A.work(`${F.money(items[i][1], true)} + ${F.money(items[j][1], true)} = ${F.money(cost, cost < 100)}, ${F.money(paid)} ${F.minus} ${F.money(cost, cost < 100)} = ${F.money(ch, ch < 100)}`, 24)}${ch < 100 ? A.box(F.n(ch), { unit: 'p' }) : A.box(pounds(ch), { pre: '£' })}`,
+        body: A => `${D.priceList({ title: 'School café', items })}<p>${who} buys ${aan(items[i][0])} and ${aan(items[j][0])}.</p><p>${who} pays with a ${F.money(paid).replace('.00', '')} ${paid >= 500 ? 'note' : 'coin'}. How much change does ${who} get?</p>${A.work(`${F.money(items[i][1], true)} + ${F.money(items[j][1], true)} = ${F.money(cost, cost < 100)}, ${F.money(paid)} ${F.minus} ${F.money(cost, cost < 100)} = ${F.money(ch, ch < 100)}`, 24)}${ch < 100 ? A.box(F.n(ch), { unit: 'p' }) : A.box(pounds(ch), { pre: '£' })}`,
       };
     },
   });
