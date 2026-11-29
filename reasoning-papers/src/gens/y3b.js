@@ -107,19 +107,19 @@
     return [D.svg(Math.max(x, 4), 8.5, s), strokes];
   }
 
-  // four small angles in a row, letters underneath
-  function angleRow(list) {
-    const cw = 34, ch = 33, L = 13, rr = 4;
-    let s = '';
-    list.forEach((o, i) => {
-      const cx = i * cw + cw / 2, cy = 14.5, r = o.rot * Math.PI / 180, d = o.deg * Math.PI / 180;
-      const p1 = [cx + L * Math.cos(r), cy - L * Math.sin(r)], p2 = [cx + L * Math.cos(r + d), cy - L * Math.sin(r + d)];
-      s += D.line(cx, cy, ...p1, 'arm') + D.line(cx, cy, ...p2, 'arm');
-      const a0 = [cx + rr * Math.cos(r), cy - rr * Math.sin(r)], a1 = [cx + rr * Math.cos(r + d), cy - rr * Math.sin(r + d)];
-      s += `<path d="M${D.r2(a0[0])},${D.r2(a0[1])} A${rr},${rr} 0 0 0 ${D.r2(a1[0])},${D.r2(a1[1])}" class="thin"/>`;
-      s += D.txt(cx, ch - 1, o.lab, { size: 4, bold: true });
-    });
-    return D.svg(list.length * cw, ch, s);
+  // Pictures in separate boxes, each with the one letter to circle directly underneath
+  const pickBoxes = (figs, idx, A) => `<div class="pbx" style="grid-template-columns:repeat(${figs.length},1fr)">` + figs.map((f, i) =>
+    `<div class="pk">${f}<span class="co ${A.show && idx.includes(i) ? 'ring' : ''}">${A.show && idx.includes(i) ? `<span class="av">${'ABCDEF'[i]}</span>` : 'ABCDEF'[i]}</span></div>`).join('') + `</div>`;
+
+  // one small angle, centred in a square picture
+  function angleFig(o) {
+    const L = 15, rr = 4.5, S = 28, r = o.rot * Math.PI / 180, d = o.deg * Math.PI / 180;
+    const pts = [[0, 0], [L * Math.cos(r), -L * Math.sin(r)], [L * Math.cos(r + d), -L * Math.sin(r + d)]];
+    const mid = k => (Math.min(...pts.map(p => p[k])) + Math.max(...pts.map(p => p[k]))) / 2;
+    const Q = pts.map(p => [p[0] - mid(0) + S / 2, p[1] - mid(1) + S / 2]);
+    const a0 = [Q[0][0] + rr * Math.cos(r), Q[0][1] - rr * Math.sin(r)], a1 = [Q[0][0] + rr * Math.cos(r + d), Q[0][1] - rr * Math.sin(r + d)];
+    return D.svg(S, S, D.line(...Q[0], ...Q[1], 'arm') + D.line(...Q[0], ...Q[2], 'arm') +
+      `<path d="M${D.r2(a0[0])},${D.r2(a0[1])} A${rr},${rr} 0 0 0 ${D.r2(a1[0])},${D.r2(a1[1])}" class="thin"/>`);
   }
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -1237,7 +1237,7 @@
       return {
         marks: 1, answer: idx.map(i => 'ABCD'[i]).join(' and '), guide: 'Both letters, and no others, for the mark.',
         check: () => idx.length === 2 && idx.every(i => (want === 'greater') === (list[i].deg > 90)) && list.every(a => a.deg !== 90),
-        body: A => `<p>Circle the letters of the <b>two</b> angles that are <b>${want} than a right angle</b>.</p>${angleRow(list)}${A.circle(['A', 'B', 'C', 'D'], idx)}`,
+        body: A => `<p>Circle the letters of the <b>two</b> angles that are <b>${want} than a right angle</b>.</p>${pickBoxes(list.map(angleFig), idx, A)}`,
       };
     },
   });
@@ -1246,21 +1246,17 @@
     make(R) {
       const want = R.pick(['horizontal', 'vertical']), other = want === 'horizontal' ? 'vertical' : 'horizontal';
       const kinds = R.shuffle([want, want, other, other, 'slant', 'slant']);
-      const cw = 22, ch = 26, L = 8;
-      let s = '';
-      const ends = kinds.map((k, i) => {
-        const cx = i * cw + cw / 2, cy = 11;
+      const S = 19, L = 8;
+      const ends = kinds.map(k => {
         const a = k === 'horizontal' ? 0 : k === 'vertical' ? 90 : R.pick([30, 45, 60, 120, 135, 150]);
-        const dx = Math.round(L * Math.cos(a * Math.PI / 180) * 100) / 100, dy = Math.round(L * Math.sin(a * Math.PI / 180) * 100) / 100;
-        s += D.line(cx - dx, cy - dy, cx + dx, cy + dy, 'seg') + D.txt(cx, ch - 1, 'ABCDEF'[i], { size: 4, bold: true });
-        return [dx, dy];
+        return [Math.round(L * Math.cos(a * Math.PI / 180) * 100) / 100, Math.round(L * Math.sin(a * Math.PI / 180) * 100) / 100];
       });
-      const fig = D.svg(6 * cw, ch, s);
+      const figs = ends.map(([dx, dy]) => D.svg(S, S, D.line(S / 2 - dx, S / 2 - dy, S / 2 + dx, S / 2 + dy, 'seg')));
       const idx = range(0, 5).filter(i => kinds[i] === want);
       return {
         marks: 1, answer: idx.map(i => 'ABCDEF'[i]).join(' and '), guide: 'Both letters, and no others, for the mark.',
         check: () => idx.length === 2 && ends.filter(([dx, dy]) => want === 'horizontal' ? Math.abs(dy) < 1e-9 : Math.abs(dx) < 1e-9).length === 2,
-        body: A => `<p>Circle the letters of the <b>two ${want}</b> lines.</p>${fig}${A.circle('ABCDEF'.split(''), idx)}`,
+        body: A => `<p>Circle the letters of the <b>two ${want}</b> lines.</p>${pickBoxes(figs, idx, A)}`,
       };
     },
   });
