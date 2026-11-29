@@ -160,7 +160,7 @@
       return {
         marks: 1, answer: L[right],
         check: () => front.every((v, x) => h.some(r => r[x] === v)),
-        body: A => `<p>This model is made from cubes.</p>${D.cubes({ cubes, s: 7, arrow: { from: [a / 2, b + 3, 0.5], to: [a / 2, b + 0.4, 0.5], label: 'front' } })}<p>Which drawing shows the model from the <b>front</b>? Circle the letter.</p>${D.row(order.map((o, i) => ({ fig: viewGrid(opts0[o]), cap: L[i] })), 14)}${A.circle(L, right)}`,
+        body: A => `<p>This model is made from cubes.</p>${D.cubes({ cubes, s: 7, arrow: { from: [a / 2, b + 3, 0.5], to: [a / 2, b + 0.4, 0.5], label: 'front' } })}<p>Which drawing shows the model from the <b>front</b>? Circle the letter.</p>${A.pick(order.map((o, i) => ({ fig: viewGrid(opts0[o]), cap: L[i] })), right)}`,
       };
     },
   });

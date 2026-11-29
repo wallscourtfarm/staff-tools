@@ -2127,7 +2127,7 @@
       return {
         marks: 1, answer: 'ABC'[ri],
         check: () => opts.filter(o => foldsToCube(o)).length === 1 && ri >= 0,
-        body: A => `<p>Which of these is the net of a cube?</p>${D.row(opts.map((o, i) => ({ fig: cellFig(o), cap: 'ABC'[i] })), 10)}<p>Tick one.</p>${A.tick(['A', 'B', 'C'], ri)}`,
+        body: A => `<p>Which of these is the net of a cube?</p><p>Tick one.</p>${A.pick(opts.map((o, i) => ({ fig: cellFig(o), cap: 'ABC'[i] })), ri, { tick: true })}`,
       };
     },
   });

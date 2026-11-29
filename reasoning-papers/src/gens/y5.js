@@ -1950,7 +1950,7 @@
       return {
         marks: 1, answer: L[right],
         check: () => degs.filter(d => angType(d) === want).length === 1,
-        body: A => `<p>Which angle is <b>${want}</b>? Circle its letter.</p>${D.row(figs, 10)}${A.circle(L, right)}`,
+        body: A => `<p>Which angle is <b>${want}</b>? Circle its letter.</p>${A.pick(figs, right)}`,
       };
     },
   });
@@ -2209,7 +2209,7 @@
       return {
         marks: 1, answer: L[right],
         check: () => nets.filter(foldsToCube).length === 1 && foldsToCube(nets[right]),
-        body: A => `<p>Which of these nets will fold to make a cube? Circle its letter.</p>${D.row(figs, 10)}${A.circle(L, right)}`,
+        body: A => `<p>Which of these nets will fold to make a cube? Circle its letter.</p>${A.pick(figs, right)}`,
       };
     },
   });
@@ -2362,7 +2362,7 @@
       return {
         marks: 1, answer: right.map(i => L[i]).join(' and '), guide: 'Both needed, and no others.',
         check: () => right.length === 2 && right.every(i => regs.includes(i)),
-        body: A => `<p>Circle the letters of the <b>two</b> regular polygons.</p>${D.row(shapes.map((p, i) => ({ fig: D.shape({ pts: p, pad: 3 }), cap: L[i] })), 8)}${A.circle(L, right)}`,
+        body: A => `<p>Circle the letters of the <b>two</b> regular polygons.</p>${A.pick(shapes.map((p, i) => ({ fig: D.shape({ pts: p, pad: 3 }), cap: L[i] })), right)}`,
       };
     },
   });

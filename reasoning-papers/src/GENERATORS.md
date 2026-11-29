@@ -73,6 +73,7 @@ for everything that is an answer, so the scheme shows it in red and the paper sh
 | `A.circle(options, rightIdx\|[idx])` | circle the answer(s) |
 | `A.explain(exampleAnswer, lines)` | lines to explain; the scheme shows the example. Add a `guide` saying what to accept |
 | `A.work(methodText, heightMm)` | "Show your method" box (2-mark questions) |
+| `A.pick(figs, rightIdx\|[idx], {tick})` | choosing between pictures: each in its own box with one letter to circle (or tick). Never print the letters twice |
 | `A.table(rows, {head, rowHead})` | table; a cell `{a: value}` is an answer cell |
 | `A.match(left, right, pairs)` | draw lines to match |
 | `A.part('a', html)` | (a)/(b) parts |

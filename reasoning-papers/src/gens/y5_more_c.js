@@ -136,7 +136,7 @@
       return {
         marks: 1, answer: L[right],
         check: () => opts.filter(img => place.every(p => img.some(q => isImage(p, q, vert, m)))).length === 1 && place.every(p => opts[right].some(q => isImage(p, q, vert, m))),
-        body: A => `<p>Which picture shows a shape and its <b>reflection</b> in the dashed mirror line? Circle its letter.</p>${D.row(figs, vert ? 3 : 10)}${A.circle(L, right)}`,
+        body: A => `<p>Which picture shows a shape and its <b>reflection</b> in the dashed mirror line? Circle its letter.</p>${A.pick(figs, right)}`,
       };
     },
   });

@@ -115,6 +115,15 @@ RP.answerKit = function (show) {
         `<span class="tk"><span class="tl">${v(t)}</span><span class="tb">${show && right.includes(i) ? '<span class="av">✓</span>' : ''}</span></span>`
       ).join('') + `</div>`;
     },
+    // Pictures in separate boxes, each with its one letter underneath to circle (or tick, with o.tick)
+    pick(figs, right, o = {}) {
+      right = [].concat(right);
+      return `<div class="pbx fx">` + figs.map((f, i) => {
+        const on = show && right.includes(i), l = 'ABCDEF'[i];
+        return `<div class="pk">${f.fig || f}` + (o.tick ? `<span class="tk"><span class="tl">${l}</span><span class="tb">${on ? '<span class="av">✓</span>' : ''}</span></span>`
+          : `<span class="co ${on ? 'ring' : ''}">${l}</span>`) + `</div>`;
+      }).join('') + `</div>`;
+    },
     // Circle the right option(s)
     circle(opts, right, o = {}) {
       right = [].concat(right);

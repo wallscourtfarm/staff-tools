@@ -1075,7 +1075,7 @@
       return {
         marks: 1, answer: 'ABC'[t],
         check: () => three.every(s => countRight(s.pts) === s.r) && three.filter(s => s.r === N).length === 1,
-        body: A => `<p>Tick the shape that has exactly <b>${N === 1 ? 'one right angle' : `${N} right angles`}</b>.</p>${D.row(figs, 6)}${A.tick(['A', 'B', 'C'], t)}`,
+        body: A => `<p>Tick the shape that has exactly <b>${N === 1 ? 'one right angle' : `${N} right angles`}</b>.</p>${A.pick(figs, t, { tick: true })}`,
       };
     },
   });

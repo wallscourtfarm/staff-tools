@@ -908,7 +908,7 @@
       return {
         marks: 1, answer: letters[idx],
         check: () => shapes.filter(s => { const L = s.pts.map((p, i) => dist(p, s.pts[(i + 1) % s.pts.length])); const g = angles(s.pts); return Math.max(...L) - Math.min(...L) < 1e-6 && Math.max(...g) - Math.min(...g) < 1e-6; }).length === 1,
-        body: A => `<p>Equal sides are marked with dashes. Tick the shape that is a <b>regular</b> polygon.</p>${D.row(shapes.map((s, i) => ({ fig: D.shape({ ...s, pad: 3, scale: 0.72 }), cap: letters[i] })), 6)}${A.tick(letters, idx)}`,
+        body: A => `<p>Equal sides are marked with dashes. Tick the shape that is a <b>regular</b> polygon.</p>${A.pick(shapes.map((s, i) => ({ fig: D.shape({ ...s, pad: 3, scale: 0.72 }), cap: letters[i] })), idx, { tick: true })}`,
       };
     },
   });
@@ -1909,7 +1909,7 @@
       return {
         marks: 1, answer: `${['A', 'B'][big]}, by ${diff}`, guide: 'Both parts needed.',
         check: () => diff === Math.max(c1.length, c2.length) - Math.min(c1.length, c2.length),
-        body: A => `${D.row([{ fig: D.grid({ cols: 7, rows: 6, cell: 5, polys: cellPolys(c1) }, A), cap: 'A' }, { fig: D.grid({ cols: 7, rows: 6, cell: 5, polys: cellPolys(c2) }, A), cap: 'B' }], 8)}<p>Which shape has the larger area? Circle it.</p>${A.circle(['A', 'B'], big)}<p>How many more squares does it cover?</p>${A.box(diff, { unit: 'squares' })}`,
+        body: A => `<p>Which shape has the larger area? Circle it.</p>${A.pick([{ fig: D.grid({ cols: 7, rows: 6, cell: 5, polys: cellPolys(c1) }, A), cap: 'A' }, { fig: D.grid({ cols: 7, rows: 6, cell: 5, polys: cellPolys(c2) }, A), cap: 'B' }], big)}<p>How many more squares does it cover?</p>${A.box(diff, { unit: 'squares' })}`,
       };
     },
   });

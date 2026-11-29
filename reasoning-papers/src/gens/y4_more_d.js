@@ -514,7 +514,7 @@
       return {
         marks: 1, answer: `${L[i]} and ${L[j]}`, guide: 'Both letters needed.',
         check: () => figs.every((f, k) => countPolys(f) === n[k]) && countPolys(figs[i]) === countPolys(figs[j]),
-        body: A => `<p>Two of these shapes have the <b>same area</b>.</p>${D.row(figs.map((f, k) => ({ fig: f, cap: L[k] })), 3)}<p>Circle the <b>two</b> letters.</p>${A.circle(L, [i, j])}`,
+        body: A => `<p>Two of these shapes have the <b>same area</b>.</p><p>Circle the <b>two</b> letters.</p>${A.pick(figs.map((f, k) => ({ fig: f, cap: L[k] })), [i, j])}`,
       };
     },
   });

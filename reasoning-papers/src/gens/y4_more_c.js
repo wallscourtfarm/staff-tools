@@ -238,7 +238,7 @@
       return {
         marks: 1, answer: andList(idx.map(i => L[i])), guide: 'Both correct shapes ticked and no others.',
         check: () => list.map((p, i) => corners(p) === n ? i : -1).filter(i => i >= 0).join() === idx.join() && idx.length === 2,
-        body: A => `<p>Tick <b>all</b> the ${SIDES_NAME[n]}s.</p>${D.row(list.map((p, i) => ({ fig: D.shape({ pts: p, pad: 1.5, scale: 3.7 }), cap: L[i] })), 5)}${A.tick(L, idx)}`,
+        body: A => `<p>Tick <b>all</b> the ${SIDES_NAME[n]}s.</p>${A.pick(list.map((p, i) => ({ fig: D.shape({ pts: p, pad: 1.5, scale: 3.7 }), cap: L[i] })), idx, { tick: true })}`,
       };
     },
   });
@@ -370,7 +370,7 @@
       return {
         marks: 1, answer: andList(idx.map(i => L[i])), guide: 'All the correct shapes ticked and no others.',
         check: () => items.every((it, i) => mirrors(it.pts, it.ends[0], it.ends[1]) === idx.includes(i)),
-        body: A => `<p>Tick <b>each</b> shape where the dashed line is a line of symmetry.</p>${D.row(items.map((it, i) => ({ fig: lineFig(it.pts, it.ends[0], it.ends[1]), cap: L[i] })), 5)}${A.tick(L, idx)}`,
+        body: A => `<p>Tick <b>each</b> shape where the dashed line is a line of symmetry.</p>${A.pick(items.map((it, i) => ({ fig: lineFig(it.pts, it.ends[0], it.ends[1]), cap: L[i] })), idx, { tick: true })}`,
       };
     },
   });
@@ -398,10 +398,10 @@
       return {
         marks: 1, answer: L[idx],
         check: () => opts.filter(o => key(o) === key(p.map(([a, b]) => [m + (m - a), b]))).length === 1,
-        body: A => `<p>Tick the picture that shows a shape and its <b>reflection</b> in the dashed mirror line.</p>${D.row(opts.map((o, i) => ({
+        body: A => `<p>Tick the picture that shows a shape and its <b>reflection</b> in the dashed mirror line.</p>${A.pick(opts.map((o, i) => ({
           fig: gridPlus({ cols: vert ? 8 : 5, rows: vert ? 5 : 8, cell: vert ? 4.8 : 5.4, polys: [{ pts: sw(p) }, { pts: sw(o) }] }, A,
             P => vert ? line(...P(m, -0.3), ...P(m, 5.3), 'mirror') : line(...P(-0.3, m), ...P(5.3, m), 'mirror')), cap: L[i],
-        })), vert ? 3 : 14)}${A.tick(L, idx)}`,
+        })), idx, { tick: true })}`,
       };
     },
   });
@@ -559,7 +559,7 @@
     { intro: 'the number of cans each class collected', cats: ['Oak', 'Ash', 'Elm', 'Fir'], head: 'Class', plural: 'classes', ylab: 'Cans', who: c => `${c} class`, did: 'collected', noun: 'cans' },
     { intro: 'the points scored by four teams', cats: ['Red', 'Blue', 'Gold', 'Pink'], head: 'Team', plural: 'teams', ylab: 'Points', who: c => `The ${c} team`, did: 'scored', noun: 'points' },
     { intro: 'the number of tickets sold on four days', cats: ['Mon', 'Tue', 'Wed', 'Thu'], head: 'Day', plural: 'days', ylab: 'Tickets', who: c => ({ Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday' })[c], did: null, noun: 'tickets' },
-    { intro: 'the number of ice creams sold at four stalls', cats: ['A', 'B', 'C', 'D'], head: 'Stall', plural: 'stalls', ylab: 'Ice creams', who: c => `Stall ${c}`, did: 'sold', noun: 'ice creams' },
+    { intro: 'the number of ice creams sold at four stalls', cats: ['1', '2', '3', '4'], head: 'Stall', plural: 'stalls', ylab: 'Ice creams', who: c => `Stall ${c}`, did: 'sold', noun: 'ice creams' },
   ];
   function barData(R, steps) {
     const c = R.pick(BARS), [step, minor] = R.pick(steps);
@@ -606,7 +606,7 @@
       return {
         marks: 1, answer: L[idx],
         check: () => opts.filter(o => o.every((v, n) => v === d.vals[n])).length === 1,
-        body: A => `<p>The table shows ${d.intro}.</p>${A.table([[`<b>${d.head}</b>`, ...d.cats], [`<b>${d.ylab}</b>`, ...d.vals.map(v => F.n(v))]]).replace(/<td>/g, '<td style="height:6mm;padding:.5mm 3mm">').replace('<table ', '<table style="margin:1mm auto" ')}<p>Tick the bar chart that matches the table.</p>${D.row(opts.map((o, n) => ({ fig: miniBars(d.cats, o, d.step, d.minor, d.max), cap: L[n] })), 4)}${A.tick(L, idx)}`,
+        body: A => `<p>The table shows ${d.intro}.</p>${A.table([[`<b>${d.head}</b>`, ...d.cats], [`<b>${d.ylab}</b>`, ...d.vals.map(v => F.n(v))]]).replace(/<td>/g, '<td style="height:6mm;padding:.5mm 3mm">').replace('<table ', '<table style="margin:1mm auto" ')}<p>Tick the bar chart that matches the table.</p>${A.pick(opts.map((o, n) => ({ fig: miniBars(d.cats, o, d.step, d.minor, d.max), cap: L[n] })), idx, { tick: true })}`,
       };
     },
   });
