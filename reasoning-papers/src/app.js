@@ -93,7 +93,7 @@
     return `<div class="page"><div class="cover">
       <div class="ctop"><img src="../logo.png" alt="" onerror="this.style.display='none'"><span style="font-size:13pt">Wallscourt Farm Academy</span></div>
       <h1>Mathematics</h1><h2>Year ${S.year[1]}: ${esc(S.title)}</h2>
-      <div class="fields"><span>Name</span><span></span><span>Class</span><span></span><span>Date</span><span></span></div>
+      <div class="fields"><span>Name</span><span></span></div>
       <div class="instr"><b>Instructions</b><ul>
         <li>You may not use a calculator.</li>
         <li>Answer every question you can. If you get stuck, go on to the next one.</li>
