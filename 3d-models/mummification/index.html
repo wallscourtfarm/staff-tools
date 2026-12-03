@@ -195,7 +195,7 @@
   <button type="button" id="labelsBtn" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-18.11.26a</footer>
+<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-03.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -974,7 +974,17 @@ function goStep(n, keepPlaying = false) {
   ui.step = clamp(n, 1, 8); ui.p = 0; ui.animating = true; ui.wait = 0; ui.jar = -1;
   if (!keepPlaying) ui.playing = false;
   dirty = true; refresh(); goHome();
+  const h = STEPS[ui.step - 1].chip.toLowerCase();
+  if (location.hash.slice(1) !== h) history.replaceState(null, '', '#' + h);
 }
+// Deep links: index.html#jars (or #step4) opens that step
+function linkStep() {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  const n = /^step-?(\d)$/.exec(h);
+  if (n) return +n[1] >= 1 && +n[1] <= 8 ? +n[1] : 0;
+  return STEPS.findIndex(S => S.chip.toLowerCase() === h) + 1;
+}
+addEventListener('hashchange', () => { const n = linkStep(); if (n && n !== ui.step) goStep(n); });
 $('#chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goStep(+b.dataset.s); });
 $('#backBtn').onclick = () => goStep(ui.step - 1);
 $('#nextBtn').onclick = () => goStep(ui.step + 1);
@@ -1024,6 +1034,7 @@ $('#info').addEventListener('toggle', () => { resize(); if (!userMoved) flyTo(ho
 if (innerWidth < 700) $('#info').open = false;
 
 refresh(); resize(); apply(1, 0); flyTo(homeView(), true);
+if (linkStep() > 1) goStep(linkStep());
 
 let last = performance.now(), lastPhase = 0;
 function frame(dt, draw = true) {

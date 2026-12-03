@@ -237,7 +237,7 @@
   <button type="button" data-for="pyramids build nile tomb heart temple" id="labelsBtn" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-17.11.26a</footer>
+<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-03.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -1488,7 +1488,14 @@ function setTab(tab) {
   for (const [k, g] of Object.entries(GROUPS)) g.visible = k === tab;
   ui.king = ['tomb', 'heart', 'temple'].includes(tab) ? 'new' : 'old';
   sunFor(); dirty = true; refresh(); resize(); goHome();
+  if (location.hash.slice(1) !== tab) history.replaceState(null, '', '#' + tab);
 }
+// Deep links: index.html#nile opens The Nile, #new opens the New Kingdom, etc.
+const LINKS = { old: 'pyramids', 'old-kingdom': 'pyramids', pyramids: 'pyramids', build: 'build', building: 'build',
+  nile: 'nile', 'the-nile': 'nile', new: 'tomb', 'new-kingdom': 'tomb', tomb: 'tomb', 'royal-tomb': 'tomb',
+  heart: 'heart', 'the-heart': 'heart', temple: 'temple' };
+const linkTab = () => LINKS[decodeURIComponent(location.hash.slice(1)).toLowerCase()];
+addEventListener('hashchange', () => { const t = linkTab(); if (t && t !== ui.tab) setTab(t); });
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => setTab(b.dataset.tab));
 for (const b of document.querySelectorAll('.king button')) b.addEventListener('click', () => { if (b.dataset.k !== ui.king) setTab(b.dataset.k === 'old' ? 'pyramids' : 'tomb'); });
 $('#prevBtn').onclick = () => { if (pyrAll) { pyrAll = false; pyrIdx = PYR.length - 1; } else pyrIdx = Math.max(0, pyrIdx - 1); sunFor(); dirty = true; refresh(); goHome(); };
@@ -1533,7 +1540,7 @@ $('#info').addEventListener('toggle', () => { resize(); if (!userMoved) flyTo(ho
 if (innerWidth < 700) $('#info').open = false;
 
 setSeason(1, true);
-setTab('pyramids');
+setTab(linkTab() || 'pyramids');
 placeBuild(); placeShaduf(); placeScale(); placeObelisk();
 flyTo(homeView(), true);
 
