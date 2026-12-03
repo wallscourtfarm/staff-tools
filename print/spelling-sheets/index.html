@@ -11,6 +11,10 @@
 <script src="https://cdn.jsdelivr.net/gh/wallscourtfarm/wfa-shared@main/web/names-file.js?v=2"></script>
 <style>
 @font-face{font-family:'WFASassoon';src:url('../../precision-teaching/fonts/SassoonInfant.ttf') format('truetype');font-display:block}
+@font-face{font-family:'WFAXccwDotA';src:url('fonts/XCCW_Joined_Dotted_4a.ttf') format('truetype');font-display:block}
+@font-face{font-family:'WFAXccwDotB';src:url('fonts/XCCW_Joined_Dotted_4b.ttf') format('truetype');font-display:block}
+@font-face{font-family:'WFAXccwA';src:url('fonts/XCCW_Joined_4a.ttf') format('truetype');font-display:block}
+@font-face{font-family:'WFAXccwB';src:url('fonts/XCCW_Joined_4b.ttf') format('truetype');font-display:block}
 :root{--blue:#1798d3;--blue-d:#0f6e9c;--soft:#eef6fb;--dark:#0a0101;--bg:#f4f7f9;--card:#fff;--line:#dde3e8;--muted:#5d6b75;--navy:#1A3C6E;--red:#c62828;--redbg:#fde9e7;--green:#2e7d32;--greenbg:#e5f4e7}
 *{box-sizing:border-box}
 body{margin:0;font-family:'Nunito',-apple-system,sans-serif;font-weight:600;background:var(--bg);color:var(--dark)}
@@ -168,7 +172,7 @@ footer{position:fixed;bottom:4px;right:8px;font-size:11px;color:#9aa;font-family
         <label><input type="checkbox" id="sStuck"><span><span class="t">Key spellings practice (stuck words)</span><br><span class="d">A handwriting sheet for each child who has had the same key spelling in several weeks and still hasn't got it right. Trace it, keep writing it, then write it from memory.</span></span></label>
         <div class="opts">
           <label>Stuck for <select id="stuckMin"><option value="2">2+ weeks</option><option value="3">3+ weeks</option><option value="4">4+ weeks</option><option value="5">5+ weeks</option></select></label>
-          <label>Writing <select id="stuckFont"><option value="dotted">Sassoon, dotted to trace</option><option value="grey">Sassoon, light grey to trace</option><option value="solid">Sassoon, solid</option></select></label>
+          <label>Writing <select id="stuckFont"><option value="xdotted" selected>Cursive, dotted to trace</option><option value="xgrey">Cursive, light grey to trace</option><option value="xsolid">Cursive, solid</option><option value="dotted">Sassoon, dotted to trace</option><option value="grey">Sassoon, light grey to trace</option><option value="solid">Sassoon, solid</option></select></label>
           <label>Empty lines <select id="stuckLines"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select></label>
         </div>
         <div class="opts" id="stuckPickHead"><span id="stuckCount"></span> <button type="button" class="chip" id="stuckAll">All</button><button type="button" class="chip" id="stuckNone">None</button></div>
@@ -190,7 +194,7 @@ footer{position:fixed;bottom:4px;right:8px;font-size:11px;color:#9aa;font-family
   </div>
 </main>
 <div id="printArea"></div>
-<footer>WFA-12.11.26a</footer>
+<footer>WFA-03.12.26a</footer>
 
 <script id="reader">
 /* ── Workbook reader: pure functions (also run by the node check script) ── */
@@ -308,7 +312,7 @@ if(typeof module!=='undefined')module.exports=SpellReader;
 </script>
 
 <script>
-var VERSION='WFA-12.11.26a';
+var VERSION='WFA-03.12.26a';
 // Pair colours: the same palette the Class Manager used (routes/class_manager.py PAIR_COLOURS)
 var PAIR_COLOURS=[['#C62828','Red'],['#E65100','Orange'],['#F9A825','Gold'],['#827717','Olive'],['#2E7D32','Green'],['#558B2F','Lime'],['#00695C','Teal'],['#0277BD','Blue'],['#1A237E','Navy'],['#6A1B9A','Purple'],['#AD1457','Pink'],['#B71C1C','Crimson'],['#5D4037','Brown'],['#37474F','Slate'],['#BF360C','Rust'],['#4A148C','Indigo'],['#004D40','Forest'],['#E91E63','Cerise'],['#EF6C00','Amber'],['#795548','Mocha']];
 var DATA=null, sel={cls:'all',week:''}, stuckOff={};
@@ -513,14 +517,23 @@ function practiceSheets(children,style,practice){
   var rowH=ASC+DESC+ROWGAP,FS=31.8*pt,usable=A4H-2*MG,half=(usable-CUTGAP)/2;
   var d=new Date(),date=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+String(d.getFullYear()).slice(-2);
   var title='Key spellings practice'+(sel.week?'  |  '+sel.week:'');
-  var txt={dotted:'fill="none" stroke="#333" stroke-width=".2" stroke-dasharray=".3 .45" stroke-linecap="round"',grey:'fill="#c4c4c4"',solid:'fill="#000"'}[style]||'';
+  // Cursive (XCCW joined): each letter takes the 4b font after o r v w x (top exit), 4a otherwise; capitals never join out.
+  var cursive=style.charAt(0)==='x';if(cursive)style=style.slice(1);
+  var XFS=26*pt,TOP_EXIT='orvwx';
+  function xccwSpans(word){
+    var out='',prev=null,dot=style==='dotted';
+    for(var i=0;i<word.length;i++){var ch=word.charAt(i),b=prev&&!(prev>='A'&&prev<='Z')&&TOP_EXIT.indexOf(prev)>=0;
+      out+='<tspan font-family="'+(dot?(b?'WFAXccwDotB':'WFAXccwDotA'):(b?'WFAXccwB':'WFAXccwA'))+'">'+esc(ch)+'</tspan>';prev=ch===' '?null:ch;}
+    return out;
+  }
+  var txt=cursive?{dotted:'fill="#000"',grey:'fill="#c4c4c4"',solid:'fill="#000"'}[style]:{dotted:'fill="none" stroke="#333" stroke-width=".2" stroke-dasharray=".3 .45" stroke-linecap="round"',grey:'fill="#c4c4c4"',solid:'fill="#000"'}[style]||'';
   function rowSvg(top,word){
     return '<svg class="ps-row" style="top:'+(top)+'mm" viewBox="0 0 186 '+(ASC+DESC)+'" width="186mm" height="'+(ASC+DESC)+'mm">'
       +'<line x1="0" x2="186" y1="0" y2="0" stroke="#a6d1ed" stroke-width="'+(0.5*pt)+'"/>'
       +'<line x1="0" x2="186" y1="'+(ASC-XH)+'" y2="'+(ASC-XH)+'" stroke="#ccc" stroke-width="'+(0.4*pt)+'" stroke-dasharray="'+(3*pt)+' '+(3*pt)+'"/>'
       +'<line x1="0" x2="186" y1="'+ASC+'" y2="'+ASC+'" stroke="#a6d1ed" stroke-width="'+(1.4*pt)+'"/>'
       +'<line x1="0" x2="186" y1="'+(ASC+DESC)+'" y2="'+(ASC+DESC)+'" stroke="#ccc" stroke-width="'+(0.4*pt)+'" stroke-dasharray="'+(8*pt)+' '+(4*pt)+'"/>'
-      +(word?'<text x="'+(2*pt)+'" y="'+ASC+'" font-family="WFASassoon" font-size="'+FS+'" '+txt+'>'+esc(word)+'</text>':'')+'</svg>';
+      +(word?(cursive?'<text x="'+(2*pt)+'" y="'+ASC+'" font-size="'+XFS+'" '+txt+'>'+xccwSpans(word)+'</text>':'<text x="'+(2*pt)+'" y="'+ASC+'" font-family="WFASassoon" font-size="'+FS+'" '+txt+'>'+esc(word)+'</text>'):'')+'</svg>';
   }
   function header(top,label,cont){
     return '<div class="ps-h" style="top:'+top+'mm"><span class="l">'+esc(label)+'  |  '+esc(title)+(cont?'  (continued)':'')+'</span><span class="r">Date: '+date+'</span></div>';
@@ -580,7 +593,7 @@ function doPrint(preview){
     if(preview){area.classList.add('preview');area.scrollIntoView({behavior:'smooth'});return;}
     area.classList.remove('preview');
     var go=function(){setTimeout(function(){window.print();setTimeout(function(){area.innerHTML='';done();},500);},50);};
-    (document.fonts&&document.fonts.load?document.fonts.load('16px WFASassoon').catch(function(){}):Promise.resolve()).then(go,go);
+    (document.fonts&&document.fonts.load?Promise.all(['WFASassoon','WFAXccwDotA','WFAXccwDotB','WFAXccwA','WFAXccwB'].map(function(f){return document.fonts.load('16px '+f);})).catch(function(){}):Promise.resolve()).then(go,go);
   });
 }
 try{WFANames.screen.init();}catch(e){}
