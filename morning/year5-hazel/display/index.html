@@ -103,14 +103,14 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26d</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26e</span></span>
   </footer>
 </div>
 <div id="dim"></div>
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26d';
+var VERSION = 'Y5-05.12.26e';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -244,6 +244,12 @@ setInterval(tickClock,1000);
 setInterval(renderTerm,60*1000);
 setInterval(refreshData,15*60*1000);
 // Reload once a night (4am) to pick up new versions of this page
+// Pick up new versions by itself: check every 5 minutes, reload if the version has changed
+setInterval(function(){
+  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
+    var m=t.match(/var VERSION = '([^']+)'/); if(m && m[1]!==VERSION) location.reload();
+  }).catch(function(){});
+}, 5*60*1000);
 (function(){ var n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+(n.getHours()>=4?1:0),4,0,0); setTimeout(function(){ location.reload(); }, t-n); })();
 
 // ---------- keep the screen awake + full screen on tap ----------
