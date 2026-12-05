@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Hazel Class Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blue:#1798d3; --blue-dk:#0f6f9c; --ink:#0a0101; --muted:#5b6670;
+  --bg:#eef6fb; --card:#ffffff; --line:#d6e6f0;
+  --red:#d93a3a; --green:#2e9b4f; --pasta:#e8a317;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{height:100vh;display:grid;grid-template-columns:1.05fr 1fr;grid-template-rows:auto 1fr auto;gap:2vh 2vw;padding:2.5vh 2.5vw}
+
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;background:var(--blue);color:#fff;border-radius:2vh;padding:1.6vh 2.4vw}
+#date{font-size:clamp(22px,4.6vh,52px);font-weight:900;letter-spacing:.01em}
+#term{font-size:clamp(16px,3vh,34px);font-weight:800;text-align:right;line-height:1.15}
+#term small{display:block;font-weight:700;opacity:.9;font-size:.75em}
+
+.card{background:var(--card);border-radius:2vh;box-shadow:0 .4vh 1.4vh rgba(15,111,156,.12);padding:2.4vh 2vw;display:flex;flex-direction:column;min-height:0}
+.card h2{font-size:clamp(15px,2.6vh,30px);font-weight:900;color:var(--blue-dk);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1.2vh}
+
+/* Clock */
+#clockCard{grid-row:2;align-items:center;justify-content:center;gap:2vh}
+#analogue{width:min(42vh,34vw);height:min(42vh,34vw)}
+#digital{font-size:clamp(48px,13vh,150px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+#digital .ampm{font-size:.35em;font-weight:800;color:var(--muted);margin-left:.2em}
+#countdown{font-size:clamp(16px,3.2vh,36px);font-weight:800;color:var(--blue-dk);text-align:center;background:#e3f2fa;border-radius:1.4vh;padding:1vh 1.6vw}
+
+/* Right column */
+#right{grid-row:2;display:grid;grid-template-rows:1.25fr 1fr;gap:2vh;min-height:0}
+.meals{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vw;flex:1;min-height:0}
+.meal{border-radius:1.6vh;padding:1.2vh .8vw;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;font-weight:800;font-size:clamp(13px,2.3vh,26px);line-height:1.2;color:#fff;position:relative;min-height:0;overflow:hidden}
+.meal .tag{font-size:.7em;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.95;margin-bottom:.6vh}
+.meal img.food{width:100%;max-height:13vh;object-fit:contain;margin-bottom:.8vh;filter:drop-shadow(0 .3vh .5vh rgba(0,0,0,.25))}
+.meal img.halal{height:3vh;margin-top:.8vh}
+.m-red{background:var(--red)} .m-green{background:var(--green)} .m-pasta{background:var(--pasta)}
+#lunchExtra{margin-top:1.2vh;font-size:clamp(12px,2vh,22px);font-weight:700;color:var(--muted);text-align:center}
+
+#weatherBody{display:flex;align-items:center;gap:2vw;flex:1;min-height:0}
+#wxIcon{font-size:clamp(48px,12vh,140px);line-height:1}
+#wxNow{font-size:clamp(36px,9vh,100px);font-weight:900;line-height:1}
+#wxDesc{font-size:clamp(14px,2.6vh,30px);font-weight:800;color:var(--muted)}
+#wxRange{font-size:clamp(14px,2.4vh,28px);font-weight:800;margin-top:.6vh}
+#wxTip{margin-left:auto;max-width:42%;font-size:clamp(14px,2.8vh,32px);font-weight:900;color:var(--blue-dk);background:#e3f2fa;border-radius:1.4vh;padding:1.2vh 1.2vw;text-align:center}
+
+footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:clamp(10px,1.5vh,16px);color:var(--muted);font-weight:700}
+
+/* Evening/weekend dimming to save the screen */
+#dim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity 2s}
+body.night #dim{opacity:.82}
+
+/* Portrait */
+@media (orientation:portrait){
+  #app{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
+  #clockCard{grid-row:2;display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5vw;row-gap:1.5vh;justify-content:center;align-content:center}
+  #analogue{grid-row:1/3;width:18vh;height:18vh}
+  #digital{font-size:8vh;align-self:end}
+  #countdown{align-self:start;font-size:2.4vh}
+  #right{grid-row:3;grid-template-rows:1.9fr 1fr}
+  .meal{font-size:1.9vh}
+  .meal img.food{max-height:8vh}
+  #wxIcon{font-size:8vh} #wxNow{font-size:6.5vh}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="date">—</div>
+    <div id="term">—</div>
+  </header>
+
+  <section class="card" id="clockCard">
+    <svg id="analogue" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="96" fill="#fff" stroke="#1798d3" stroke-width="6"/>
+      <g id="ticks"></g>
+      <g id="nums" font-family="Nunito" font-weight="900" font-size="17" fill="#0a0101" text-anchor="middle" dominant-baseline="central"></g>
+      <line id="hHand" x1="100" y1="100" x2="100" y2="52" stroke="#0a0101" stroke-width="7" stroke-linecap="round"/>
+      <line id="mHand" x1="100" y1="100" x2="100" y2="28" stroke="#0a0101" stroke-width="4.5" stroke-linecap="round"/>
+      <line id="sHand" x1="100" y1="114" x2="100" y2="22" stroke="#d93a3a" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="5" fill="#d93a3a"/>
+    </svg>
+    <div id="digital">—</div>
+    <div id="countdown">—</div>
+  </section>
+
+  <div id="right">
+    <section class="card">
+      <h2 id="lunchTitle">Today's lunch</h2>
+      <div class="meals" id="meals"></div>
+      <div id="lunchExtra">Every day: jacket potato · filled roll</div>
+    </section>
+    <section class="card">
+      <h2>Weather</h2>
+      <div id="weatherBody">
+        <div id="wxIcon">⛅</div>
+        <div>
+          <div id="wxNow">—</div>
+          <div id="wxDesc">Loading…</div>
+          <div id="wxRange"></div>
+        </div>
+        <div id="wxTip"></div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span id="updated">Tap the screen for full screen</span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26a</span></span>
+  </footer>
+</div>
+<div id="dim"></div>
+
+<script>
+'use strict';
+var VERSION = 'Y5-05.12.26a';
+// Public, read-only sources (no login needed on a classroom display)
+var MENU_URL = 'https://staff.wallscourt-farm-academy.co.uk/menu.json';
+var OVERRIDE_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/lunchoverrides-db';
+// PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
+var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
+// Wallscourt Farm Academy, Stoke Gifford
+var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.502&longitude=-2.551&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Europe%2FLondon&forecast_days=3';
+var IMG = '../../img/';
+
+var MEAL_IMG = {
+  'Margherita Pizza with Wedges':'pizza.png','Cajun Chicken Pizza with Wedges':'cajun-chicken-pizza.png',
+  'Cheesy Bean Pasta Bake':'cheesy-bean-pasta-bake.png','Mild Chilli Beef and Bean Macaroni Cheese':'chilli-beef-macaroni-cheese.png',
+  'Vegetable Sausages, Roast Potatoes and Gravy':'veggie-sausages.png','Roast Gammon, Roast Potatoes and Gravy':'roast-gammon.png',
+  '5 Bean Chilli with Mexican Rice':'five-bean-chilli-mexican-rice.png','Chicken Fajita with Mexican Rice':'chicken-fajita-mexican-rice.png',
+  'Vegetable Nuggets, Chips and Ketchup':'veg-fingers.png','Fish Fingers, Chips and Ketchup':'fish-fingers.png',
+  'Sweet Chilli Salmon Melt with Wedges':'sweet-chilli-salmon-melt.png',"Baked Creamy Mac 'n' Cheese":'creamy-mac-cheese.png',
+  "BBQ Chicken Loaded Mac 'n' Cheese":'bbq-chicken-mac-cheese.png','Roast Quorn Fillet, Mashed Potatoes and Gravy':'roast-quorn-fillet.png',
+  'Pork Sausages, Stuffed Yorkie, Mash and Gravy':'bangers-and-mash.png','Mixed Bean and Vegetable Fajita with Mexican Rice':'veggie-fajita-mexican-rice.png',
+  'Mild Beef Chilli Topped Jacket Potato with Nacho Crunch':'beef-chilli-jacket-nacho.png','Vegetable Sausages, Chips and Ketchup':'veggie-sausages.png',
+  'Fish and Chips with Ketchup':'fish-fingers.png','Mixed Bean Bolognaise with Penne Pasta':'veggie-pasta-bolognaise.png',
+  'Beef and Lentil Bolognaise with Penne Pasta':'pasta-bolognaise.png','Vegetable Sausage Stuffed Yorkie, Mash and Gravy':'veggie-bangers-and-mash.png',
+  'Pork Sausages, Mashed Potatoes and Gravy':'bangers-and-mash.png','Roast Quorn Fillet, Roast Potatoes and Gravy':'roast-quorn-fillet.png',
+  'Roast Chicken Breast, Roast Potatoes and Gravy':'roast-chicken.png','Cauliflower and Chickpea Korma with Mixed Rice':'cauliflower-chickpea-korma.png',
+  'Chicken and Chickpea Korma with Mixed Rice':'chicken-chickpea-korma.png','Quorn Dippers, Chips and Ketchup':'veg-fingers.png',
+  'Penne pasta with house tomato sauce':'tomato-pasta.png','Penne pasta with a creamy cheese sauce':'creamy-cheese-pasta.png',
+  'Creamy pesto penne pasta':'pesto-pasta.png'
+};
+var DK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+var state = { menu:null, overrides:{}, swaps:{}, terms:null, wx:null };
+
+// ---------- helpers ----------
+function $(id){ return document.getElementById(id); }
+function pad(n){ return (n<10?'0':'')+n; }
+function iso(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function midnight(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function addDays(d,n){ var x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function mondayOf(d){ var x=midnight(d), w=x.getDay(); return addDays(x, w===0?-6:1-w); }
+function isWeekday(d){ var w=d.getDay(); return w>0 && w<6; }
+function ordinal(n){ var s=['th','st','nd','rd'], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function save(k,v){ try{ localStorage.setItem('fireDisplay_'+k, JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ return JSON.parse(localStorage.getItem('fireDisplay_'+k)); }catch(e){ return null; } }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function getJSON(url){ return fetch(url,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+
+// ---------- clock ----------
+(function buildFace(){
+  var t='', n='';
+  for(var i=0;i<60;i++){
+    var a=i*6*Math.PI/180, big=i%5===0, r1=big?80:85, r2=90;
+    t+='<line x1="'+(100+r1*Math.sin(a)).toFixed(2)+'" y1="'+(100-r1*Math.cos(a)).toFixed(2)+'" x2="'+(100+r2*Math.sin(a)).toFixed(2)+'" y2="'+(100-r2*Math.cos(a)).toFixed(2)+'" stroke="'+(big?'#0a0101':'#9fb3c0')+'" stroke-width="'+(big?3:1.2)+'" stroke-linecap="round"/>';
+  }
+  for(var h=1;h<=12;h++){ var b=h*30*Math.PI/180; n+='<text x="'+(100+67*Math.sin(b)).toFixed(2)+'" y="'+(100-67*Math.cos(b)).toFixed(2)+'">'+h+'</text>'; }
+  $('ticks').innerHTML=t; $('nums').innerHTML=n;
+})();
+
+function tickClock(){
+  var d=new Date(), h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
+  $('hHand').setAttribute('transform','rotate('+((h%12)*30+m*0.5)+' 100 100)');
+  $('mHand').setAttribute('transform','rotate('+(m*6+s*0.1)+' 100 100)');
+  $('sHand').setAttribute('transform','rotate('+(s*6)+' 100 100)');
+  var h12=h%12||12;
+  $('digital').innerHTML=h12+':'+pad(m)+'<span class="ampm">'+(h<12?'am':'pm')+'</span>';
+  $('date').textContent=DAYS[d.getDay()]+' '+ordinal(d.getDate())+' '+MONTHS[d.getMonth()];
+  // dim before 7am, after 6pm, and at weekends
+  document.body.classList.toggle('night', !isWeekday(d) || h<7 || h>=18);
+}
+
+// ---------- term week + countdown (from TermDates) ----------
+function parseUK(s){ var p=String(s).split('/'); return new Date(+p[2], +p[1]-1, +p[0]); }
+function renderTerm(){
+  var rows=state.terms; if(!rows||!rows.length){ $('term').textContent=''; $('countdown').textContent=''; return; }
+  var today=midnight(new Date());
+  var weeks=rows.map(function(r){ return {term:+r.Term, week:+r.Week, label:r.Label, mon:parseUK(r.StartDate)}; })
+               .sort(function(a,b){ return a.mon-b.mon; });
+  var cur=null;
+  for(var i=0;i<weeks.length;i++){ if(today>=weeks[i].mon && today<=addDays(weeks[i].mon,6)) cur=weeks[i]; }
+  // last Friday of each term
+  var termEnd={}; weeks.forEach(function(w){ var f=addDays(w.mon,4); if(!termEnd[w.term]||f>termEnd[w.term]) termEnd[w.term]=f; });
+
+  if(cur){
+    $('term').innerHTML='Term '+cur.term+' · Week '+cur.week+'<small>'+esc(cur.label)+'</small>';
+    var end=termEnd[cur.term], left=0;
+    for(var d=new Date(today); d<=end; d=addDays(d,1)) if(isWeekday(d)) left++;
+    var txt;
+    if(!isWeekday(today)) txt=left+' school day'+(left===1?'':'s')+' left this term';
+    else if(left<=1) txt='Last day of term! 🎉';
+    else txt=left+' school days left this term (including today)';
+    $('countdown').textContent=txt;
+  } else {
+    var next=null; for(var j=0;j<weeks.length;j++) if(weeks[j].mon>today){ next=weeks[j]; break; }
+    $('term').innerHTML='Holiday<small>Enjoy the break!</small>';
+    if(next){
+      var days=Math.round((next.mon-today)/86400000);
+      $('countdown').textContent='Back to school '+DAYS[next.mon.getDay()]+' '+ordinal(next.mon.getDate())+' '+MONTHS[next.mon.getMonth()]+' ('+days+' day'+(days===1?'':'s')+')';
+    } else $('countdown').textContent='';
+  }
+}
+
+// ---------- lunch ----------
+function lunchDay(){
+  // After 1:30pm on a school day, show the next school day's lunch
+  var now=new Date(), d=midnight(now);
+  if(isWeekday(now) && (now.getHours()>13 || (now.getHours()===13 && now.getMinutes()>=30))) d=addDays(d,1);
+  while(!isWeekday(d)) d=addDays(d,1);
+  return d;
+}
+function mealsFor(d){
+  var ts=iso(d);
+  if(state.overrides[ts]) return state.overrides[ts];
+  var look=state.swaps[ts]?new Date(state.swaps[ts]+'T12:00:00'):d;
+  var wk=state.menu&&state.menu.weeks&&state.menu.weeks[iso(mondayOf(look))];
+  return (wk&&wk[DK[look.getDay()]])||null;
+}
+function mealCell(cls,tag,name,halal){
+  var f=MEAL_IMG[name];
+  return '<div class="meal '+cls+'">'+
+    '<div class="tag">'+tag+'</div>'+(f?'<img class="food" src="'+IMG+f+'" alt="">':'')+esc(name||'—')+
+    (halal?'<img class="halal" src="'+IMG+'halal-badge.png" alt="Halal">':'')+'</div>';
+}
+function renderLunch(){
+  var d=lunchDay(), today=midnight(new Date());
+  var diff=Math.round((d-today)/86400000);
+  $('lunchTitle').textContent= diff===0?"Today's lunch": diff===1?"Tomorrow's lunch": DAYS[d.getDay()]+"'s lunch";
+  var m=mealsFor(d);
+  if(!m){ $('meals').innerHTML='<div style="grid-column:1/-1;align-self:center;text-align:center;font-weight:800;color:var(--muted);font-size:2.6vh">Menu not set yet</div>'; return; }
+  $('meals').innerHTML=mealCell('m-red','Red',m[0],true)+mealCell('m-green','Green',m[1],false)+(m[2]?mealCell('m-pasta','Pasta',m[2],false):'');
+}
+
+// ---------- weather ----------
+var WMO={0:['☀️','Sunny','🌙','Clear'],1:['🌤️','Mostly sunny','🌙','Mostly clear'],2:['⛅','Partly cloudy','☁️','Partly cloudy'],3:['☁️','Cloudy'],
+  45:['🌫️','Foggy'],48:['🌫️','Frosty fog'],51:['🌦️','Light drizzle'],53:['🌦️','Drizzle'],55:['🌧️','Heavy drizzle'],56:['🌧️','Freezing drizzle'],57:['🌧️','Freezing drizzle'],
+  61:['🌦️','Light rain'],63:['🌧️','Rain'],65:['🌧️','Heavy rain'],66:['🌧️','Freezing rain'],67:['🌧️','Freezing rain'],
+  71:['🌨️','Light snow'],73:['🌨️','Snow'],75:['❄️','Heavy snow'],77:['🌨️','Snow grains'],
+  80:['🌦️','Showers'],81:['🌧️','Heavy showers'],82:['⛈️','Very heavy showers'],85:['🌨️','Snow showers'],86:['❄️','Heavy snow showers'],
+  95:['⛈️','Thunderstorm'],96:['⛈️','Thunder and hail'],99:['⛈️','Thunder and hail']};
+function wmo(code,day){ var w=WMO[code]||['🌡️','']; return (!day&&w[2])?[w[2],w[3]]:[w[0],w[1]]; }
+function renderWeather(){
+  var w=state.wx; if(!w||!w.current) return;
+  var c=w.current, now=new Date(), todayIso=iso(now);
+  var x=wmo(c.weather_code, c.is_day===1);
+  $('wxIcon').textContent=x[0];
+  $('wxNow').textContent=Math.round(c.temperature_2m)+'°C';
+  $('wxDesc').textContent=x[1];
+  var di=w.daily.time.indexOf(todayIso); if(di<0) di=0;
+  $('wxRange').textContent='High '+Math.round(w.daily.temperature_2m_max[di])+'° · Low '+Math.round(w.daily.temperature_2m_min[di])+'°';
+  // Playtime + lunchtime rain chance (10:00-13:00 today)
+  var maxRain=0, minT=99;
+  for(var i=0;i<w.hourly.time.length;i++){
+    var t=w.hourly.time[i]; if(t.slice(0,10)!==todayIso) continue;
+    var hr=+t.slice(11,13); if(hr>=10&&hr<=13){ maxRain=Math.max(maxRain,w.hourly.precipitation_probability[i]||0); minT=Math.min(minT,w.hourly.temperature_2m[i]); }
+  }
+  var tip='';
+  if(isWeekday(now) && now.getHours()<14){
+    if(maxRain>=70) tip='☔ Wet play likely';
+    else if(maxRain>=40) tip='🧥 Might rain at playtime';
+    else if(minT<=5) tip='🧣 Cold! Coats on outside';
+    else tip='😊 Dry for playtime';
+  }
+  $('wxTip').textContent=tip; $('wxTip').style.display=tip?'':'none';
+}
+
+// ---------- data loading ----------
+function refreshData(){
+  return Promise.all([
+    getJSON(MENU_URL).then(function(j){ state.menu=j; save('menu',j); }).catch(function(){}),
+    getJSON(OVERRIDE_URL).then(function(j){ state.overrides=j.overrides||{}; state.swaps=j.swaps||{}; save('ov',j); }).catch(function(){}),
+    getJSON(TERM_URL).then(function(j){ if(j&&j.rows){ state.terms=j.rows; save('terms',j.rows); } }).catch(function(){}),
+    getJSON(WX_URL).then(function(j){ state.wx=j; save('wx',j); }).catch(function(){})
+  ]).then(function(){
+    renderAll();
+    var d=new Date(); $('updated').textContent='Updated '+(d.getHours()%12||12)+':'+pad(d.getMinutes())+(d.getHours()<12?'am':'pm');
+  });
+}
+function renderAll(){ tickClock(); renderTerm(); renderLunch(); renderWeather(); }
+
+// cached copies first, so the screen is full even if the Wi-Fi is slow
+state.menu=load('menu'); var ov=load('ov'); if(ov){ state.overrides=ov.overrides||{}; state.swaps=ov.swaps||{}; }
+state.terms=load('terms'); state.wx=load('wx');
+renderAll();
+refreshData();
+
+setInterval(tickClock,1000);
+setInterval(function(){ renderTerm(); renderLunch(); },60*1000);
+setInterval(refreshData,15*60*1000);
+// Reload once a night (4am) to pick up new versions of this page
+(function(){ var n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+(n.getHours()>=4?1:0),4,0,0); setTimeout(function(){ location.reload(); }, t-n); })();
+
+// ---------- keep the screen awake + full screen on tap ----------
+var wakeLock=null;
+function keepAwake(){ if('wakeLock' in navigator && document.visibilityState==='visible'){ navigator.wakeLock.request('screen').then(function(l){ wakeLock=l; }).catch(function(){}); } }
+document.addEventListener('visibilitychange',keepAwake);
+document.addEventListener('click',function(){
+  keepAwake();
+  var el=document.documentElement;
+  if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function(){});
+});
+keepAwake();
+</script>
+</body>
+</html>
