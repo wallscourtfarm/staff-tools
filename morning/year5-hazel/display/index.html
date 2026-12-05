@@ -44,17 +44,25 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1vh 2vw;align-items:cent
 #wxRange{font-size:clamp(14px,2.8vh,32px);font-weight:800}
 #wxTip{font-size:clamp(14px,3vh,36px);font-weight:900;color:var(--blue-dk);background:#e3f2fa;border-radius:1.4vh;padding:1vh 1.8vw;text-align:center}
 
-/* Class nectar jar (no names, no ranking) */
-#jarCard{align-items:center;text-align:center}
-#jarCard h2{align-self:stretch;text-align:left}
-#jarWrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:3vw;width:100%}
-#jarSvg{height:100%;max-height:42vh;width:auto;aspect-ratio:120/150;flex:none}
-#jarInfo{min-width:0;display:flex;flex-direction:column;align-items:center;gap:1.2vh}
-#jarCount{font-size:clamp(40px,11vh,130px);font-weight:900;line-height:1;color:var(--ink)}
-#jarOf{font-size:clamp(14px,3vh,34px);font-weight:800;color:var(--muted)}
-#jarReward{font-size:clamp(14px,3vh,34px);font-weight:900;color:#8a5a00;background:#fff4d1;border-radius:1.4vh;padding:1vh 1.6vw;max-width:28vw}
-#jarCard.full #jarReward{background:var(--honey);color:#fff}
-#giveBtn{flex:none;margin-top:1.6vh;position:relative;overflow:hidden;border:0;border-radius:1.6vh;background:var(--blue);color:#fff;font-size:clamp(16px,3vh,32px);font-weight:900;padding:1.4vh 3vw;touch-action:none}
+/* Today's Real Nectar Points: totals only (no names, no ranking) */
+#todayCard{text-align:center}
+#todayHead{display:flex;align-items:baseline;justify-content:space-between;gap:1vw}
+#todayTotal{font-size:clamp(16px,3vh,32px);font-weight:900;color:var(--muted);white-space:nowrap}
+#todayTotal b{font-size:clamp(28px,7vh,80px);color:var(--ink);margin-right:.25em;line-height:1}
+#todayBody{flex:1;min-height:0;display:flex;flex-direction:column;gap:1.6vh;justify-content:center}
+#grpRow{display:grid;grid-template-columns:repeat(3,1fr);gap:1vw}
+.grp{border-radius:1.6vh;color:#fff;padding:1.2vh .6vw;display:flex;flex-direction:column;align-items:center;gap:.2vh}
+.grp b{font-size:clamp(28px,7vh,80px);line-height:1}
+.grp span{font-size:clamp(12px,2.2vh,24px);font-weight:900;line-height:1.1}
+.grp.BG{background:#1a56d6} .grp.HD{background:#c99800} .grp.UWE{background:#d42020}
+#catList{display:grid;grid-template-columns:1fr;gap:.6vh}
+.cat{display:flex;align-items:center;gap:1vw;background:#eef8f1;border-radius:1.2vh;padding:.6vh 1.2vw;font-size:clamp(14px,2.6vh,28px);font-weight:900;text-align:left}
+.cat i{font-style:normal;width:1.6em;text-align:center}
+.cat span{flex:1;color:#1f6b38}
+.cat b{font-size:1.2em;min-width:2ch;text-align:right}
+.cat.zero{opacity:.5}
+#todayNone{font-size:clamp(14px,2.6vh,28px);font-weight:800;color:var(--muted)}
+#giveBtn{flex:none;align-self:center;margin-top:1.6vh;position:relative;overflow:hidden;border:0;border-radius:1.6vh;background:var(--blue);color:#fff;font-size:clamp(16px,3vh,32px);font-weight:900;padding:1.4vh 3vw;touch-action:none}
 #giveBtn .fill{position:absolute;inset:0;background:var(--blue-dk);transform:scaleX(0);transform-origin:left;z-index:0}
 #giveBtn.holding .fill{transform:scaleX(1);transition:transform .5s linear}
 #giveBtn span{position:relative;z-index:1}
@@ -112,15 +120,16 @@ body.night #dim{opacity:.82}
   #date{font-size:6.4vw;width:100%;white-space:nowrap}
   #term{text-align:left;font-size:4.2vw}
   #term small{display:inline;margin-left:.6em}
-  #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1.1fr) minmax(0,1fr) auto}
+  #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1.25fr) auto}
   #analogue{width:20vh;height:20vh}
   #digital{font-size:8vh}
   #countdown{font-size:2.2vh;max-width:50vw}
   #wxIcon{font-size:7vh} #wxNow{font-size:6vh}
-  #jarSvg{max-height:24vh}
-  #jarCount{font-size:8vh}
-  #jarReward{max-width:50vw;font-size:2.4vh;padding:.6vh 1.6vw}
-  #jarInfo{gap:.6vh} #jarOf{font-size:2.4vh}
+  #catList{grid-template-columns:1fr 1fr}
+  .cat{font-size:1.8vh;padding:.5vh 1.2vw}
+  .grp b{font-size:5vh} .grp span{font-size:1.7vh}
+  #todayTotal b{font-size:5vh}
+  #todayBody{gap:1.2vh}
   #catBtns{grid-template-columns:repeat(3,1fr)}
   #kidGrid{grid-template-columns:repeat(6,1fr)}
 }
@@ -160,33 +169,18 @@ body.night #dim{opacity:.82}
     </div>
   </section>
 
-  <section class="card" id="jarCard">
-    <h2>Hazel's Nectar Jar</h2>
-    <div id="jarWrap">
-      <svg id="jarSvg" viewBox="0 0 120 150" aria-hidden="true">
-        <defs><clipPath id="jarClip"><path d="M22 34 Q14 40 14 54 L14 128 Q14 142 28 142 L92 142 Q106 142 106 128 L106 54 Q106 40 98 34 Z"/></clipPath></defs>
-        <rect x="30" y="8" width="60" height="16" rx="5" fill="#c98a00"/>
-        <rect x="26" y="22" width="68" height="12" rx="5" fill="#e0b24a"/>
-        <g clip-path="url(#jarClip)">
-          <rect x="0" y="0" width="120" height="150" fill="#f4fbff"/>
-          <rect id="honey" x="0" y="142" width="120" height="0" fill="#f2a900"/>
-          <rect id="honeyTop" x="0" y="142" width="120" height="4" fill="#ffd25e"/>
-        </g>
-        <path d="M22 34 Q14 40 14 54 L14 128 Q14 142 28 142 L92 142 Q106 142 106 128 L106 54 Q106 40 98 34 Z" fill="none" stroke="#1798d3" stroke-width="4"/>
-        <path d="M24 56 L24 118" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-      </svg>
-      <div id="jarInfo">
-        <div id="jarCount">0</div>
-        <div id="jarOf">nectar points</div>
-        <div id="jarReward"></div>
-      </div>
+  <section class="card" id="todayCard">
+    <div id="todayHead"><h2>Today's Nectar Points</h2><div id="todayTotal"><b id="todayCount">0</b>today</div></div>
+    <div id="todayBody">
+      <div id="grpRow"></div>
+      <div id="catList"></div>
     </div>
     <button id="giveBtn" type="button"><i class="fill"></i><span>⭐ Hold for points</span></button>
   </section>
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26f</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26g</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -210,23 +204,19 @@ body.night #dim{opacity:.82}
   </div>
   <div class="tab" id="tabBromcom" hidden></div>
   <div class="tab" id="tabSetup" hidden>
-    <label>Children's initials, one per line, in the same order as the Bromcom register
+    <label>Children's initials, one per line, in the same order as the Bromcom register. Add their community group after a comma: ,BG (Beaufort Grange) ,HD (Happy Days) ,UWE. For example: AB,HD
       <textarea id="kidsInput" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
     </label>
-    <div id="setupRow">
-      <label>Jar target<input id="targetInput" type="number" min="1" inputmode="numeric"></label>
-      <label>Reward when it's full<input id="rewardInput" type="text" maxlength="40" placeholder="e.g. Extra playtime"></label>
-    </div>
     <button type="button" id="saveSetup">Save</button>
     <p class="hint">Initials and points are kept on this tablet only. They are never sent online.</p>
-    <button type="button" id="emptyJar" class="warn">Empty the jar (start again at 0)</button>
+    <p class="hint" id="noGroup"></p>
   </div>
 </div>
 <div id="toast"><span id="toastMsg"></span><button type="button" id="undoBtn">Undo</button></div>
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26f';
+var VERSION = 'Y5-05.12.26g';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -347,11 +337,12 @@ function refreshData(){
     var d=new Date(); $('updated').textContent='Updated '+(d.getHours()%12||12)+':'+pad(d.getMinutes())+(d.getHours()<12?'am':'pm');
   });
 }
-function renderAll(){ tickClock(); renderTerm(); renderWeather(); }
+function renderAll(){ tickClock(); renderTerm(); renderWeather(); renderToday(); }
 
 // ---------- Real Nectar Points ----------
-// Kept on this tablet only: rnpKids (initials in register order), rnpLog (points not yet in Bromcom),
-// rnpJar (class total), rnpTarget, rnpReward. Children only ever see the class total.
+// Kept on this tablet only: rnpKids (initials in register order), rnpGroups (initials -> BG/HD/UWE),
+// rnpLog (every award; entries stay after Bromcom entry, marked done, so today's totals don't change).
+// Children only ever see totals: today's points by community group and by category.
 var CATS=[
   {n:'21st Century Learning', e:'💡'},
   {n:'Character', e:'💪'},
@@ -359,21 +350,27 @@ var CATS=[
   {n:'Oracy', e:'🗣️'},
   {n:'Rights and Responsibilities', e:'⚖️'}
 ];
-var rnp={ kids:load('rnpKids')||[], log:load('rnpLog')||[], jar:load('rnpJar')||0, target:load('rnpTarget')||50, reward:load('rnpReward')||'' };
+var GROUPS=[{id:'BG',n:'Beaufort Grange'},{id:'HD',n:'Happy Days'},{id:'UWE',n:'UWE'}];
+['rnpJar','rnpTarget','rnpReward'].forEach(function(k){ try{ localStorage.removeItem('fireDisplay_'+k); }catch(e){} }); // old jar settings
+var rnp={ kids:load('rnpKids')||[], groups:load('rnpGroups')||{}, log:load('rnpLog')||[] };
 var sel={}, lastEntry=null;
-function saveRnp(){ save('rnpKids',rnp.kids); save('rnpLog',rnp.log); save('rnpJar',rnp.jar); save('rnpTarget',rnp.target); save('rnpReward',rnp.reward); }
+function saveRnp(){
+  // keep 60 days of finished entries; anything not yet in Bromcom is never dropped
+  var cut=iso(new Date(Date.now()-60*864e5));
+  rnp.log=rnp.log.filter(function(e){ return !e.done || e.d>=cut; });
+  save('rnpKids',rnp.kids); save('rnpGroups',rnp.groups); save('rnpLog',rnp.log);
+}
 
-function renderJar(){
-  var f=Math.max(0,Math.min(1,rnp.jar/rnp.target)), h=108*f, y=142-h;
-  $('honey').setAttribute('y',y); $('honey').setAttribute('height',h);
-  $('honeyTop').setAttribute('y',y); $('honeyTop').style.display=f>0?'':'none';
-  $('jarCount').textContent=rnp.jar;
-  $('jarOf').textContent='of '+rnp.target+' nectar points';
-  var full=rnp.jar>=rnp.target;
-  $('jarCard').classList.toggle('full',full);
-  var r=rnp.reward?esc(rnp.reward):'';
-  $('jarReward').innerHTML=full?('🎉 Jar full!'+(r?'<br>'+r:'')):(r?'Filling up for:<br>'+r:'');
-  $('jarReward').style.display=(full||r)?'':'none';
+function renderToday(){
+  var today=iso(new Date()), cat=[0,0,0,0,0], grp={BG:0,HD:0,UWE:0}, total=0;
+  rnp.log.forEach(function(e){
+    if(e.d!==today) return;
+    cat[e.c]+=e.k.length; total+=e.k.length;
+    e.k.forEach(function(k){ var g=(e.g&&e.g[k])||rnp.groups[k]; if(grp[g]!=null) grp[g]++; });
+  });
+  $('todayCount').textContent=total;
+  $('grpRow').innerHTML=GROUPS.map(function(g){ return '<div class="grp '+g.id+'"><b>'+grp[g.id]+'</b><span>'+g.n+'</span></div>'; }).join('');
+  $('catList').innerHTML=CATS.map(function(c,i){ return '<div class="cat'+(cat[i]?'':' zero')+'"><i>'+c.e+'</i><span>'+c.n+'</span><b>'+cat[i]+'</b></div>'; }).join('');
 }
 
 function selKeys(){ return rnp.kids.filter(function(k){ return sel[k]; }); }
@@ -385,15 +382,16 @@ function renderKids(){
 }
 $('catBtns').innerHTML=CATS.map(function(c,i){ return '<button type="button" data-c="'+i+'"><b>'+c.e+'</b>'+c.n+'</button>'; }).join('');
 
-function pendingDates(){ var s={}; rnp.log.forEach(function(e){ s[e.d]=1; }); return Object.keys(s).sort().reverse(); }
+function pending(){ return rnp.log.filter(function(e){ return !e.done; }); }
+function pendingDates(){ var s={}; pending().forEach(function(e){ s[e.d]=1; }); return Object.keys(s).sort().reverse(); }
 function dayName(isoD){ var p=isoD.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); return DAYS[d.getDay()]+' '+ordinal(d.getDate())+' '+MONTHS[d.getMonth()]; }
 function renderBromcom(){
   var dates=pendingDates();
-  $('bromTabBtn').textContent='To enter in Bromcom'+(rnp.log.length?' ('+dates.length+' day'+(dates.length===1?'':'s')+')':'');
+  $('bromTabBtn').textContent='To enter in Bromcom'+(dates.length?' ('+dates.length+' day'+(dates.length===1?'':'s')+')':'');
   if(!dates.length){ $('tabBromcom').innerHTML='<p class="hint">Nothing waiting. Points you give will show here, ready to tick in Bromcom.</p>'; return; }
   $('tabBromcom').innerHTML='<p class="hint">Children are in register order. Tick the same boxes in Bromcom, Save, then press Done for that day.</p>'+dates.map(function(d){
     var grid={}; // initials -> [count per category]
-    rnp.log.forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ (grid[k]=grid[k]||[0,0,0,0,0])[e.c]++; }); });
+    pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ (grid[k]=grid[k]||[0,0,0,0,0])[e.c]++; }); });
     // register order first, then any initials no longer in the list
     var order=rnp.kids.filter(function(k){ return grid[k]; }).concat(Object.keys(grid).filter(function(k){ return rnp.kids.indexOf(k)<0; }));
     var rows=order.map(function(k){ return '<tr><td>'+esc(k)+'</td>'+grid[k].map(function(n){ return '<td class="tick">'+(n?'✓'+(n>1?' ×'+n:''):'')+'</td>'; }).join('')+'</tr>'; }).join('');
@@ -406,7 +404,7 @@ function showTab(name){
   ['Give','Bromcom','Setup'].forEach(function(t){ $('tab'+t).hidden=t!==name; });
   Array.prototype.forEach.call(document.querySelectorAll('#ptsTop [data-tab]'),function(b){ b.classList.toggle('on',b.getAttribute('data-tab')===name); });
   if(name==='Bromcom') renderBromcom();
-  if(name==='Setup'){ $('kidsInput').value=rnp.kids.join('\n'); $('targetInput').value=rnp.target; $('rewardInput').value=rnp.reward; resetSure(); }
+  if(name==='Setup'){ $('kidsInput').value=rnp.kids.map(function(k){ return rnp.groups[k]?k+','+rnp.groups[k]:k; }).join('\n'); renderNoGroup(); }
 }
 var idleTimer=null;
 function bumpIdle(){ clearTimeout(idleTimer); idleTimer=setTimeout(closePts, 2*60*1000); }
@@ -432,33 +430,41 @@ $('catBtns').addEventListener('click',function(e){
   var b=e.target.closest('[data-c]'); if(!b) return;
   var ks=selKeys(), c=+b.getAttribute('data-c');
   if(!ks.length){ toast('Tap children first',false); return; }
-  lastEntry={t:Date.now(), d:iso(new Date()), c:c, k:ks};
-  rnp.log.push(lastEntry); rnp.jar+=ks.length; saveRnp(); renderJar();
+  var g={}; ks.forEach(function(k){ if(rnp.groups[k]) g[k]=rnp.groups[k]; }); // group at the time, so later changes don't move old points
+  lastEntry={t:Date.now(), d:iso(new Date()), c:c, k:ks, g:g};
+  rnp.log.push(lastEntry); saveRnp(); renderToday();
   toast('+'+ks.length+' '+CATS[c].n+' ⭐',true);
   closePts();
 });
 $('tabBromcom').addEventListener('click',function(e){
   var b=e.target.closest('[data-done]'); if(!b) return;
-  if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again to clear this day'; return; }
+  if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again: all entered for this day'; return; }
   var d=b.getAttribute('data-done');
-  rnp.log=rnp.log.filter(function(x){ return x.d!==d; }); saveRnp(); renderBromcom();
+  rnp.log.forEach(function(x){ if(x.d===d) x.done=true; }); saveRnp(); renderBromcom();
 });
+function groupOf(t){
+  t=(t||'').toUpperCase().replace(/[^A-Z]/g,'');
+  if(t==='BG'||t.indexOf('BEAUFORT')===0) return 'BG';
+  if(t==='HD'||t.indexOf('HAPPY')===0) return 'HD';
+  if(t==='UWE'||t==='U') return 'UWE';
+  return '';
+}
+function renderNoGroup(){
+  var n=rnp.kids.filter(function(k){ return !rnp.groups[k]; }).length;
+  $('noGroup').textContent=n&&rnp.kids.length?n+' '+(n===1?'child has':'children have')+' no community group yet: their points count in the day total but not in a group.':'';
+}
 $('saveSetup').addEventListener('click',function(){
-  var seen={}, kids=[];
-  $('kidsInput').value.split(/[\n,]+/).forEach(function(s){
-    s=s.trim().toUpperCase(); if(!s) return;
+  var seen={}, kids=[], groups={};
+  $('kidsInput').value.split(/\n+/).forEach(function(line){
+    var parts=line.split(/[,;\t]/), s=parts[0].trim().toUpperCase().replace(/\s+/g,'');
+    if(!s) return;
     var k=s, n=2; while(seen[k]) k=s+n++; // two children with the same initials get AB, AB2
     seen[k]=1; kids.push(k);
+    var g=groupOf(parts.slice(1).join(' ')); if(g) groups[k]=g;
   });
-  rnp.kids=kids; rnp.target=Math.max(1,parseInt($('targetInput').value,10)||50); rnp.reward=$('rewardInput').value.trim();
-  saveRnp(); renderJar(); sel={}; renderKids();
+  rnp.kids=kids; rnp.groups=groups;
+  saveRnp(); renderToday(); sel={}; renderKids(); renderNoGroup();
   toast('Saved',false); showTab(kids.length?'Give':'Setup');
-});
-function resetSure(){ var b=$('emptyJar'); b.classList.remove('sure'); b.textContent='Empty the jar (start again at 0)'; }
-$('emptyJar').addEventListener('click',function(){
-  var b=$('emptyJar');
-  if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again to empty the jar'; return; }
-  rnp.jar=0; saveRnp(); renderJar(); resetSure(); toast('Jar emptied',false);
 });
 
 var toastTimer=null;
@@ -470,13 +476,13 @@ function toast(msg,canUndo){
 $('undoBtn').addEventListener('click',function(){
   if(!lastEntry) return;
   var i=rnp.log.indexOf(lastEntry); if(i>=0) rnp.log.splice(i,1);
-  rnp.jar=Math.max(0,rnp.jar-lastEntry.k.length); lastEntry=null; saveRnp(); renderJar();
+  lastEntry=null; saveRnp(); renderToday();
   toast('Undone',false);
 });
 
 // cached copies first, so the screen is full even if the Wi-Fi is slow
 state.terms=load('terms'); state.wx=load('wx');
-renderAll(); renderJar();
+renderAll(); renderToday();
 refreshData();
 
 setInterval(tickClock,1000);
