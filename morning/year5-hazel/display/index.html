@@ -34,21 +34,15 @@ header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-be
 #countdown{font-size:clamp(16px,3.2vh,36px);font-weight:800;color:var(--blue-dk);text-align:center;background:#e3f2fa;border-radius:1.4vh;padding:1vh 1.6vw}
 
 /* Right column */
-#right{grid-row:2;display:grid;grid-template-rows:1.25fr 1fr;gap:2vh;min-height:0}
-.meals{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2vw;flex:1;min-height:0}
-.meal{border-radius:1.6vh;padding:1.2vh .8vw;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;font-weight:800;font-size:clamp(13px,2.3vh,26px);line-height:1.2;color:#fff;position:relative;min-height:0;overflow:hidden}
-.meal .tag{font-size:.7em;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.95;margin-bottom:.6vh}
-.meal img.food{width:100%;max-height:13vh;object-fit:contain;margin-bottom:.8vh;filter:drop-shadow(0 .3vh .5vh rgba(0,0,0,.25))}
-.meal img.halal{height:3vh;margin-top:.8vh}
-.m-red{background:var(--red)} .m-green{background:var(--green)} .m-pasta{background:var(--pasta)}
-#lunchExtra{margin-top:1.2vh;font-size:clamp(12px,2vh,22px);font-weight:700;color:var(--muted);text-align:center}
+#right{grid-row:2;display:grid;grid-template-rows:1fr;min-height:0}
 
-#weatherBody{display:flex;align-items:center;gap:2vw;flex:1;min-height:0}
-#wxIcon{font-size:clamp(48px,12vh,140px);line-height:1}
-#wxNow{font-size:clamp(36px,9vh,100px);font-weight:900;line-height:1}
-#wxDesc{font-size:clamp(14px,2.6vh,30px);font-weight:800;color:var(--muted)}
-#wxRange{font-size:clamp(14px,2.4vh,28px);font-weight:800;margin-top:.6vh}
-#wxTip{margin-left:auto;max-width:42%;font-size:clamp(14px,2.8vh,32px);font-weight:900;color:var(--blue-dk);background:#e3f2fa;border-radius:1.4vh;padding:1.2vh 1.2vw;text-align:center}
+#weatherBody{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;flex:1;min-height:0;text-align:center}
+#wxMain{display:flex;align-items:center;gap:3vw}
+#wxIcon{font-size:clamp(64px,22vh,240px);line-height:1}
+#wxNow{font-size:clamp(48px,16vh,180px);font-weight:900;line-height:1}
+#wxDesc{font-size:clamp(16px,4vh,44px);font-weight:800;color:var(--muted)}
+#wxRange{font-size:clamp(16px,3.6vh,40px);font-weight:800;margin-top:.6vh}
+#wxTip{font-size:clamp(16px,4vh,44px);font-weight:900;color:var(--blue-dk);background:#e3f2fa;border-radius:1.4vh;padding:1.4vh 2.4vw;text-align:center}
 
 footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:clamp(10px,1.5vh,16px);color:var(--muted);font-weight:700}
 
@@ -63,10 +57,8 @@ body.night #dim{opacity:.82}
   #analogue{grid-row:1/3;width:18vh;height:18vh}
   #digital{font-size:8vh;align-self:end}
   #countdown{align-self:start;font-size:2.4vh}
-  #right{grid-row:3;grid-template-rows:1.9fr 1fr}
-  .meal{font-size:1.9vh}
-  .meal img.food{max-height:8vh}
-  #wxIcon{font-size:8vh} #wxNow{font-size:6.5vh}
+  #right{grid-row:3}
+  #wxIcon{font-size:14vh} #wxNow{font-size:10vh}
 }
 </style>
 </head>
@@ -93,19 +85,14 @@ body.night #dim{opacity:.82}
 
   <div id="right">
     <section class="card">
-      <h2 id="lunchTitle">Today's lunch</h2>
-      <div class="meals" id="meals"></div>
-      <div id="lunchExtra">Every day: jacket potato · filled roll</div>
-    </section>
-    <section class="card">
       <h2>Weather</h2>
       <div id="weatherBody">
-        <div id="wxIcon">⛅</div>
-        <div>
+        <div id="wxMain">
+          <div id="wxIcon">⛅</div>
           <div id="wxNow">—</div>
-          <div id="wxDesc">Loading…</div>
-          <div id="wxRange"></div>
         </div>
+        <div id="wxDesc">Loading…</div>
+        <div id="wxRange"></div>
         <div id="wxTip"></div>
       </div>
     </section>
@@ -113,46 +100,23 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26a</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26b</span></span>
   </footer>
 </div>
 <div id="dim"></div>
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26a';
+var VERSION = 'Y5-05.12.26b';
 // Public, read-only sources (no login needed on a classroom display)
-var MENU_URL = 'https://staff.wallscourt-farm-academy.co.uk/menu.json';
-var OVERRIDE_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/lunchoverrides-db';
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
 // Wallscourt Farm Academy, Stoke Gifford
 var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.502&longitude=-2.551&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Europe%2FLondon&forecast_days=3';
-var IMG = '../../img/';
-
-var MEAL_IMG = {
-  'Margherita Pizza with Wedges':'pizza.png','Cajun Chicken Pizza with Wedges':'cajun-chicken-pizza.png',
-  'Cheesy Bean Pasta Bake':'cheesy-bean-pasta-bake.png','Mild Chilli Beef and Bean Macaroni Cheese':'chilli-beef-macaroni-cheese.png',
-  'Vegetable Sausages, Roast Potatoes and Gravy':'veggie-sausages.png','Roast Gammon, Roast Potatoes and Gravy':'roast-gammon.png',
-  '5 Bean Chilli with Mexican Rice':'five-bean-chilli-mexican-rice.png','Chicken Fajita with Mexican Rice':'chicken-fajita-mexican-rice.png',
-  'Vegetable Nuggets, Chips and Ketchup':'veg-fingers.png','Fish Fingers, Chips and Ketchup':'fish-fingers.png',
-  'Sweet Chilli Salmon Melt with Wedges':'sweet-chilli-salmon-melt.png',"Baked Creamy Mac 'n' Cheese":'creamy-mac-cheese.png',
-  "BBQ Chicken Loaded Mac 'n' Cheese":'bbq-chicken-mac-cheese.png','Roast Quorn Fillet, Mashed Potatoes and Gravy':'roast-quorn-fillet.png',
-  'Pork Sausages, Stuffed Yorkie, Mash and Gravy':'bangers-and-mash.png','Mixed Bean and Vegetable Fajita with Mexican Rice':'veggie-fajita-mexican-rice.png',
-  'Mild Beef Chilli Topped Jacket Potato with Nacho Crunch':'beef-chilli-jacket-nacho.png','Vegetable Sausages, Chips and Ketchup':'veggie-sausages.png',
-  'Fish and Chips with Ketchup':'fish-fingers.png','Mixed Bean Bolognaise with Penne Pasta':'veggie-pasta-bolognaise.png',
-  'Beef and Lentil Bolognaise with Penne Pasta':'pasta-bolognaise.png','Vegetable Sausage Stuffed Yorkie, Mash and Gravy':'veggie-bangers-and-mash.png',
-  'Pork Sausages, Mashed Potatoes and Gravy':'bangers-and-mash.png','Roast Quorn Fillet, Roast Potatoes and Gravy':'roast-quorn-fillet.png',
-  'Roast Chicken Breast, Roast Potatoes and Gravy':'roast-chicken.png','Cauliflower and Chickpea Korma with Mixed Rice':'cauliflower-chickpea-korma.png',
-  'Chicken and Chickpea Korma with Mixed Rice':'chicken-chickpea-korma.png','Quorn Dippers, Chips and Ketchup':'veg-fingers.png',
-  'Penne pasta with house tomato sauce':'tomato-pasta.png','Penne pasta with a creamy cheese sauce':'creamy-cheese-pasta.png',
-  'Creamy pesto penne pasta':'pesto-pasta.png'
-};
-var DK = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
-var state = { menu:null, overrides:{}, swaps:{}, terms:null, wx:null };
+var state = { terms:null, wx:null };
 
 // ---------- helpers ----------
 function $(id){ return document.getElementById(id); }
@@ -222,36 +186,6 @@ function renderTerm(){
   }
 }
 
-// ---------- lunch ----------
-function lunchDay(){
-  // After 1:30pm on a school day, show the next school day's lunch
-  var now=new Date(), d=midnight(now);
-  if(isWeekday(now) && (now.getHours()>13 || (now.getHours()===13 && now.getMinutes()>=30))) d=addDays(d,1);
-  while(!isWeekday(d)) d=addDays(d,1);
-  return d;
-}
-function mealsFor(d){
-  var ts=iso(d);
-  if(state.overrides[ts]) return state.overrides[ts];
-  var look=state.swaps[ts]?new Date(state.swaps[ts]+'T12:00:00'):d;
-  var wk=state.menu&&state.menu.weeks&&state.menu.weeks[iso(mondayOf(look))];
-  return (wk&&wk[DK[look.getDay()]])||null;
-}
-function mealCell(cls,tag,name,halal){
-  var f=MEAL_IMG[name];
-  return '<div class="meal '+cls+'">'+
-    '<div class="tag">'+tag+'</div>'+(f?'<img class="food" src="'+IMG+f+'" alt="">':'')+esc(name||'—')+
-    (halal?'<img class="halal" src="'+IMG+'halal-badge.png" alt="Halal">':'')+'</div>';
-}
-function renderLunch(){
-  var d=lunchDay(), today=midnight(new Date());
-  var diff=Math.round((d-today)/86400000);
-  $('lunchTitle').textContent= diff===0?"Today's lunch": diff===1?"Tomorrow's lunch": DAYS[d.getDay()]+"'s lunch";
-  var m=mealsFor(d);
-  if(!m){ $('meals').innerHTML='<div style="grid-column:1/-1;align-self:center;text-align:center;font-weight:800;color:var(--muted);font-size:2.6vh">Menu not set yet</div>'; return; }
-  $('meals').innerHTML=mealCell('m-red','Red',m[0],true)+mealCell('m-green','Green',m[1],false)+(m[2]?mealCell('m-pasta','Pasta',m[2],false):'');
-}
-
 // ---------- weather ----------
 var WMO={0:['☀️','Sunny','🌙','Clear'],1:['🌤️','Mostly sunny','🌙','Mostly clear'],2:['⛅','Partly cloudy','☁️','Partly cloudy'],3:['☁️','Cloudy'],
   45:['🌫️','Foggy'],48:['🌫️','Frosty fog'],51:['🌦️','Light drizzle'],53:['🌦️','Drizzle'],55:['🌧️','Heavy drizzle'],56:['🌧️','Freezing drizzle'],57:['🌧️','Freezing drizzle'],
@@ -288,8 +222,6 @@ function renderWeather(){
 // ---------- data loading ----------
 function refreshData(){
   return Promise.all([
-    getJSON(MENU_URL).then(function(j){ state.menu=j; save('menu',j); }).catch(function(){}),
-    getJSON(OVERRIDE_URL).then(function(j){ state.overrides=j.overrides||{}; state.swaps=j.swaps||{}; save('ov',j); }).catch(function(){}),
     getJSON(TERM_URL).then(function(j){ if(j&&j.rows){ state.terms=j.rows; save('terms',j.rows); } }).catch(function(){}),
     getJSON(WX_URL).then(function(j){ state.wx=j; save('wx',j); }).catch(function(){})
   ]).then(function(){
@@ -297,16 +229,15 @@ function refreshData(){
     var d=new Date(); $('updated').textContent='Updated '+(d.getHours()%12||12)+':'+pad(d.getMinutes())+(d.getHours()<12?'am':'pm');
   });
 }
-function renderAll(){ tickClock(); renderTerm(); renderLunch(); renderWeather(); }
+function renderAll(){ tickClock(); renderTerm(); renderWeather(); }
 
 // cached copies first, so the screen is full even if the Wi-Fi is slow
-state.menu=load('menu'); var ov=load('ov'); if(ov){ state.overrides=ov.overrides||{}; state.swaps=ov.swaps||{}; }
 state.terms=load('terms'); state.wx=load('wx');
 renderAll();
 refreshData();
 
 setInterval(tickClock,1000);
-setInterval(function(){ renderTerm(); renderLunch(); },60*1000);
+setInterval(renderTerm,60*1000);
 setInterval(refreshData,15*60*1000);
 // Reload once a night (4am) to pick up new versions of this page
 (function(){ var n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate()+(n.getHours()>=4?1:0),4,0,0); setTimeout(function(){ location.reload(); }, t-n); })();
