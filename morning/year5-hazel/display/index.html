@@ -31,12 +31,20 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1vh 2vw;align-items:cent
 /* Clock + weather in one card */
 #timeCard{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:2vh}
 #clockRow{display:flex;align-items:center;justify-content:center;gap:2.5vw;min-height:0}
-#analogue{width:min(36vh,22vw);height:min(36vh,22vw);flex:none}
 #clockText{display:flex;flex-direction:column;align-items:center;gap:1.6vh}
-#digital{font-size:clamp(44px,12vh,140px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+#digital{font-size:clamp(60px,17vh,200px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
 #digital .ampm{font-size:.35em;font-weight:800;color:var(--muted);margin-left:.2em}
 #countdown{font-size:clamp(14px,2.7vh,32px);font-weight:800;color:var(--blue-dk);text-align:center;background:#fde6d1;border-radius:1.4vh;padding:1vh 1.4vw;max-width:26vw}
-#wxRow{border-top:.3vh solid var(--line);padding-top:1.8vh;display:flex;align-items:center;justify-content:center;gap:2.4vw;flex-wrap:wrap}
+#wxRow{border-top:.3vh solid var(--line);padding-top:1.8vh;display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+#wxTop{display:flex;align-items:center;justify-content:center;gap:2.4vw;flex-wrap:wrap}
+#wxSoon{font-size:clamp(14px,2.6vh,30px);font-weight:900;color:var(--blue-dk)}
+#wxHours{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;width:100%}
+.hr{background:#fdf3ea;border-radius:1.4vh;padding:.8vh .4vw;display:flex;flex-direction:column;align-items:center;gap:.2vh}
+.hr .t{font-size:clamp(12px,2.2vh,26px);font-weight:800;color:var(--muted)}
+.hr .i{font-size:clamp(20px,4.4vh,50px);line-height:1.1}
+.hr .d{font-size:clamp(14px,3vh,34px);font-weight:900}
+.hr .r{font-size:clamp(11px,1.9vh,22px);font-weight:800;color:#2a6fb0}
+.hr .r.dry{color:var(--muted);opacity:.6}
 #wxIcon{font-size:clamp(40px,11vh,130px);line-height:1}
 #wxNow{font-size:clamp(36px,9vh,110px);font-weight:900;line-height:1}
 #wxText{display:flex;flex-direction:column;gap:.4vh}
@@ -126,14 +134,18 @@ body.night #dim{opacity:.82}
   #date{font-size:6.4vw;width:100%;white-space:nowrap}
   #term{text-align:left;font-size:4.2vw}
   #term small{display:inline;margin-left:.6em}
-  #app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) minmax(0,1.25fr) auto}
-  #analogue{width:20vh;height:20vh}
-  #digital{font-size:8vh}
-  #countdown{font-size:2.2vh;max-width:50vw}
-  #wxIcon{font-size:7vh} #wxNow{font-size:6vh}
+  #app{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
+  #timeCard{gap:1vh;padding:1.6vh 2vw} #wxRow{padding-top:1vh;gap:.8vh}
+  #digital{font-size:7.5vh}
+  #countdown{font-size:2vh;max-width:34vw}
+  #clockText{gap:3vw;flex-direction:row}
+  #wxTop{gap:3vw}
+  #wxIcon{font-size:5vh} #wxNow{font-size:5vh}
+  #wxDesc{font-size:2.2vh} #wxRange{font-size:2vh} #wxSoon{font-size:2vh}
+  .hr{padding:.4vh .4vw;gap:0} .hr .t{font-size:1.6vh} .hr .i{font-size:2.8vh} .hr .d{font-size:2.2vh} .hr .r{font-size:1.4vh}
   #catList{grid-template-columns:1fr 1fr}
   .cat{font-size:1.8vh;padding:.5vh 1.2vw}
-  .grp b{font-size:5vh} .grp span{font-size:1.7vh}
+  .grp b{font-size:4.2vh} .grp span{font-size:1.7vh}
   #todayTotal b{font-size:5vh}
   #todayBody{gap:1.2vh}
   #catBtns{grid-template-columns:repeat(3,1fr)}
@@ -150,28 +162,23 @@ body.night #dim{opacity:.82}
 
   <section class="card" id="timeCard">
     <div id="clockRow">
-      <svg id="analogue" viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="96" fill="#fff" stroke="#e67e22" stroke-width="6"/>
-        <g id="ticks"></g>
-        <g id="nums" font-family="Nunito" font-weight="900" font-size="17" fill="#0a0101" text-anchor="middle" dominant-baseline="central"></g>
-        <line id="hHand" x1="100" y1="100" x2="100" y2="52" stroke="#0a0101" stroke-width="7" stroke-linecap="round"/>
-        <line id="mHand" x1="100" y1="100" x2="100" y2="28" stroke="#0a0101" stroke-width="4.5" stroke-linecap="round"/>
-        <line id="sHand" x1="100" y1="114" x2="100" y2="22" stroke="#d93a3a" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="100" cy="100" r="5" fill="#d93a3a"/>
-      </svg>
       <div id="clockText">
         <div id="digital">—</div>
         <div id="countdown">—</div>
       </div>
     </div>
     <div id="wxRow">
-      <div id="wxIcon">⛅</div>
-      <div id="wxNow">—</div>
-      <div id="wxText">
-        <div id="wxDesc">Loading…</div>
-        <div id="wxRange"></div>
+      <div id="wxTop">
+        <div id="wxIcon">⛅</div>
+        <div id="wxNow">—</div>
+        <div id="wxText">
+          <div id="wxDesc">Loading…</div>
+          <div id="wxRange"></div>
+        </div>
+        <div id="wxTip"></div>
       </div>
-      <div id="wxTip"></div>
+      <div id="wxSoon"></div>
+      <div id="wxHours"></div>
     </div>
   </section>
 
@@ -186,7 +193,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26l</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26m</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -222,12 +229,12 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26l';
+var VERSION = 'Y5-05.12.26m';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
 // Wallscourt Farm Academy, Stoke Gifford
-var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.502&longitude=-2.551&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,temperature_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Europe%2FLondon&forecast_days=3';
+var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.502&longitude=-2.551&current=temperature_2m,weather_code,is_day,precipitation&minutely_15=precipitation&forecast_minutely_15=12&hourly=precipitation_probability,precipitation,temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=2&models=ukmo_seamless';
 var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -247,21 +254,8 @@ function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&am
 function getJSON(url){ return fetch(url,{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
 
 // ---------- clock ----------
-(function buildFace(){
-  var t='', n='';
-  for(var i=0;i<60;i++){
-    var a=i*6*Math.PI/180, big=i%5===0, r1=big?80:85, r2=90;
-    t+='<line x1="'+(100+r1*Math.sin(a)).toFixed(2)+'" y1="'+(100-r1*Math.cos(a)).toFixed(2)+'" x2="'+(100+r2*Math.sin(a)).toFixed(2)+'" y2="'+(100-r2*Math.cos(a)).toFixed(2)+'" stroke="'+(big?'#0a0101':'#9fb3c0')+'" stroke-width="'+(big?3:1.2)+'" stroke-linecap="round"/>';
-  }
-  for(var h=1;h<=12;h++){ var b=h*30*Math.PI/180; n+='<text x="'+(100+67*Math.sin(b)).toFixed(2)+'" y="'+(100-67*Math.cos(b)).toFixed(2)+'">'+h+'</text>'; }
-  $('ticks').innerHTML=t; $('nums').innerHTML=n;
-})();
-
 function tickClock(){
   var d=new Date(), h=d.getHours(), m=d.getMinutes(), s=d.getSeconds();
-  $('hHand').setAttribute('transform','rotate('+((h%12)*30+m*0.5)+' 100 100)');
-  $('mHand').setAttribute('transform','rotate('+(m*6+s*0.1)+' 100 100)');
-  $('sHand').setAttribute('transform','rotate('+(s*6)+' 100 100)');
   var h12=h%12||12;
   $('digital').innerHTML=h12+':'+pad(m)+'<span class="ampm">'+(h<12?'am':'pm')+'</span>';
   $('date').textContent=DAYS[d.getDay()]+' '+ordinal(d.getDate())+' '+MONTHS[d.getMonth()];
@@ -331,6 +325,26 @@ function renderWeather(){
     else tip='😊 Dry for playtime';
   }
   $('wxTip').textContent=tip; $('wxTip').style.display=tip?'':'none';
+  // Next 2 hours, 15-minute steps: when does rain start or stop?
+  var soon='', m15=w.minutely_15, nowIso=iso(now)+'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+  if(m15&&m15.time){
+    var wetNow=(c.precipitation||0)>=0.1, change=-1;
+    for(var k=0;k<m15.time.length;k++){ if(m15.time[k]<=nowIso) continue; var wet=(m15.precipitation[k]||0)>=0.1; if(wet!==wetNow){ change=k; break; } }
+    var mins=change<0?0:Math.max(15,Math.round((new Date(m15.time[change])-now)/60000/15)*15);
+    if(change<0) soon=wetNow?'🌧️ Raining for the next 2 hours':'✅ No rain in the next 2 hours';
+    else soon=(wetNow?'🌤️ Rain stopping in about ':'☔ Rain starting in about ')+mins+' min';
+  }
+  $('wxSoon').textContent=soon;
+  // Next 5 hours
+  var h=w.hourly, start=-1, curHr=iso(now)+'T'+pad(now.getHours())+':00', out='';
+  for(var j=0;j<h.time.length;j++) if(h.time[j]>curHr){ start=j; break; }
+  if(start>=0&&h.weather_code) for(var q=start;q<start+5&&q<h.time.length;q++){
+    var hh=+h.time[q].slice(11,13), y=wmo(h.weather_code[q], h.is_day[q]===1);
+    var pp=h.precipitation_probability[q], mm=h.precipitation[q]||0;
+    var rain=(pp!=null?pp:(mm>=0.1?100:0)), dry=rain<20;
+    out+='<div class="hr"><span class="t">'+(hh%12||12)+(hh<12?'am':'pm')+'</span><span class="i">'+y[0]+'</span><span class="d">'+Math.round(h.temperature_2m[q])+'°</span><span class="r'+(dry?' dry':'')+'">💧'+Math.round(rain)+'%</span></div>';
+  }
+  $('wxHours').innerHTML=out;
 }
 
 // ---------- data loading ----------
@@ -502,7 +516,7 @@ refreshData();
 
 setInterval(tickClock,1000);
 setInterval(renderTerm,60*1000);
-setInterval(refreshData,15*60*1000);
+setInterval(refreshData,10*60*1000);
 // Pick up new versions by itself: check every 5 minutes, reload if the version has changed (not while the points screen is open)
 setInterval(function(){
   if(!$('pts').hidden) return;
