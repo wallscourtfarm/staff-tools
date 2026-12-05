@@ -102,6 +102,9 @@ body.night #dim{opacity:.82}
 .day tr:nth-child(even) td{background:#f6f9fc}
 .day tr.none td:first-child{color:var(--muted)}
 .day td.tick{white-space:nowrap}
+.day h3 .set{background:var(--blue);color:#fff;border-radius:1vh;padding:.2vh .8vw;margin-left:.6vw;font-size:.8em}
+.dayBtns{display:flex;gap:1vw;flex-wrap:wrap}
+.dayBtns .next{background:var(--blue)} .dayBtns .back{background:#fff;color:var(--blue-dk);border:2px solid var(--line)}
 .day td.tick{color:var(--green);font-weight:900}
 .day button{align-self:flex-start;border:0;border-radius:1.2vh;background:var(--green);color:#fff;font-size:clamp(14px,2.4vh,24px);font-weight:900;padding:1.2vh 2vw}
 .day button.sure{background:var(--red)}
@@ -183,7 +186,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26i</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26j</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -219,7 +222,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26i';
+var VERSION = 'Y5-05.12.26j';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -388,18 +391,24 @@ $('catBtns').innerHTML=CATS.map(function(c,i){ return '<button type="button" dat
 function pending(){ return rnp.log.filter(function(e){ return !e.done; }); }
 function pendingDates(){ var s={}; pending().forEach(function(e){ s[e.d]=1; }); return Object.keys(s).sort().reverse(); }
 function dayName(isoD){ var p=isoD.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); return DAYS[d.getDay()]+' '+ordinal(d.getDate())+' '+MONTHS[d.getMonth()]; }
+var bromSet={}; // day -> which set is showing (0 = first); Bromcom takes one point per box per save
 function renderBromcom(){
   var dates=pendingDates();
   $('bromTabBtn').textContent='To enter in Bromcom'+(dates.length?' ('+dates.length+' day'+(dates.length===1?'':'s')+')':'');
   if(!dates.length){ $('tabBromcom').innerHTML='<p class="hint">Nothing waiting. Points you give will show here, ready to tick in Bromcom.</p>'; return; }
-  $('tabBromcom').innerHTML='<p class="hint">Children are in register order. Tick the same boxes in Bromcom, Save, then press Done for that day.</p>'+dates.map(function(d){
-    var grid={}; // initials -> [count per category]
-    pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ (grid[k]=grid[k]||[0,0,0,0,0])[e.c]++; }); });
-    // every child in register order (blank row = nothing to tick), then any initials no longer in the list
+  $('tabBromcom').innerHTML='<p class="hint">Children are in register order. Tick the same boxes in Bromcom and Save. If a child got more than one point in a category, the extra ones are on the next set.</p>'+dates.map(function(d){
+    var grid={}, most=1; // initials -> [count per category]
+    pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ var r=(grid[k]=grid[k]||[0,0,0,0,0]); r[e.c]++; if(r[e.c]>most) most=r[e.c]; }); });
+    var n=Math.min(bromSet[d]||0,most-1); bromSet[d]=n;
+    // every child in register order (blank row = nothing to tick in this set), then any initials no longer in the list
     var order=rnp.kids.concat(Object.keys(grid).filter(function(k){ return rnp.kids.indexOf(k)<0; }));
-    var rows=order.map(function(k){ return '<tr'+(grid[k]?'':' class="none"')+'><td>'+esc(k)+'</td>'+(grid[k]||[0,0,0,0,0]).map(function(n){ return '<td class="tick">'+(n?'✓'+(n>1?' ×'+n:''):'')+'</td>'; }).join('')+'</tr>'; }).join('');
-    return '<div class="day"><h3>'+dayName(d)+'</h3><table><tr><th></th>'+CATS.map(function(c){ return '<th>'+c.n+'</th>'; }).join('')+'</tr>'+rows+'</table>'+
-      '<button type="button" data-done="'+d+'">✓ Done: entered in Bromcom</button></div>';
+    var rows=order.map(function(k){ var r=grid[k]||[0,0,0,0,0], any=r.some(function(c){ return c>n; });
+      return '<tr'+(any?'':' class="none"')+'><td>'+esc(k)+'</td>'+r.map(function(c){ return '<td class="tick">'+(c>n?'✓':'')+'</td>'; }).join('')+'</tr>'; }).join('');
+    var last=n>=most-1;
+    return '<div class="day"><h3>'+dayName(d)+(most>1?' <span class="set">Set '+(n+1)+' of '+most+'</span>':'')+'</h3><table><tr><th></th>'+CATS.map(function(c){ return '<th>'+c.n+'</th>'; }).join('')+'</tr>'+rows+'</table>'+
+      '<div class="dayBtns">'+(n>0?'<button type="button" class="back" data-back="'+d+'">◀ Set '+n+'</button>':'')+
+      (last?'<button type="button" data-done="'+d+'">✓ Done: all entered in Bromcom</button>'
+           :'<button type="button" class="next" data-next="'+d+'">Saved in Bromcom: show set '+(n+2)+' ▶</button>')+'</div></div>';
   }).join('');
 }
 
@@ -440,10 +449,13 @@ $('catBtns').addEventListener('click',function(e){
   closePts();
 });
 $('tabBromcom').addEventListener('click',function(e){
+  var nx=e.target.closest('[data-next]'), bk=e.target.closest('[data-back]');
+  if(nx){ var dn=nx.getAttribute('data-next'); bromSet[dn]=(bromSet[dn]||0)+1; renderBromcom(); $('tabBromcom').scrollTop=0; return; }
+  if(bk){ var db=bk.getAttribute('data-back'); bromSet[db]=Math.max(0,(bromSet[db]||0)-1); renderBromcom(); $('tabBromcom').scrollTop=0; return; }
   var b=e.target.closest('[data-done]'); if(!b) return;
   if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent='Tap again: all entered for this day'; return; }
   var d=b.getAttribute('data-done');
-  rnp.log.forEach(function(x){ if(x.d===d) x.done=true; }); saveRnp(); renderBromcom();
+  rnp.log.forEach(function(x){ if(x.d===d) x.done=true; }); delete bromSet[d]; saveRnp(); renderBromcom();
 });
 function groupOf(t){
   t=(t||'').toUpperCase().replace(/[^A-Z]/g,'');
