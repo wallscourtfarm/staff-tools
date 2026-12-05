@@ -103,14 +103,14 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26c</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26d</span></span>
   </footer>
 </div>
 <div id="dim"></div>
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26c';
+var VERSION = 'Y5-05.12.26d';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -155,7 +155,8 @@ function tickClock(){
   $('digital').innerHTML=h12+':'+pad(m)+'<span class="ampm">'+(h<12?'am':'pm')+'</span>';
   $('date').textContent=DAYS[d.getDay()]+' '+ordinal(d.getDate())+' '+MONTHS[d.getMonth()];
   // dim before 7am, after 6pm, and at weekends
-  document.body.classList.toggle('night', !isWeekday(d) || h<7 || h>=18);
+  // a tap wakes it for 10 minutes
+  document.body.classList.toggle('night', Date.now()>(wakeUntil||0) && (!isWeekday(d) || h<7 || h>=18));
 }
 
 // ---------- term week + countdown (from TermDates) ----------
@@ -249,7 +250,9 @@ setInterval(refreshData,15*60*1000);
 var wakeLock=null;
 function keepAwake(){ if('wakeLock' in navigator && document.visibilityState==='visible'){ navigator.wakeLock.request('screen').then(function(l){ wakeLock=l; }).catch(function(){}); } }
 document.addEventListener('visibilitychange',keepAwake);
+var wakeUntil=0;
 document.addEventListener('click',function(){
+  wakeUntil=Date.now()+10*60*1000; document.body.classList.remove('night');
   keepAwake();
   var el=document.documentElement;
   if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function(){});
