@@ -74,7 +74,7 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1vh 2vw;flex-direction:c
 #todayNone{font-size:clamp(14px,2.6vh,28px);font-weight:800;color:var(--muted)}
 #giveBtn{flex:none;align-self:center;margin-top:1.6vh;position:relative;overflow:hidden;border:0;border-radius:1.6vh;background:var(--blue);color:#fff;font-size:clamp(16px,3vh,32px);font-weight:900;padding:1.4vh 3vw;touch-action:none}
 #giveBtn .fill{position:absolute;inset:0;background:var(--blue-dk);transform:scaleX(0);transform-origin:left;z-index:0}
-#giveBtn.holding .fill{transform:scaleX(1);transition:transform .5s linear}
+#giveBtn.holding .fill{transform:scaleX(1);transition:transform .25s linear}
 #giveBtn span{position:relative;z-index:1}
 
 footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:clamp(10px,1.5vh,16px);color:var(--muted);font-weight:700}
@@ -195,7 +195,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26o</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-05.12.26p</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -231,7 +231,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-05.12.26o';
+var VERSION = 'Y5-05.12.26p';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -439,11 +439,11 @@ function bumpIdle(){ clearTimeout(idleTimer); idleTimer=setTimeout(closePts, 2*6
 function openPts(){ $('toast').classList.remove('show'); sel={}; renderKids(); renderBromcom(); showTab(rnp.kids.length?'Give':'Setup'); $('pts').hidden=false; bumpIdle(); }
 function closePts(){ $('pts').hidden=true; sel={}; clearTimeout(idleTimer); if(document.activeElement) document.activeElement.blur(); }
 
-// Hold the button for half a second, so a passing child doesn't open it
+// Hold the button for a quarter of a second, so a passing child doesn't open it
 (function(){
   var b=$('giveBtn'), t=null;
   function stop(){ clearTimeout(t); b.classList.remove('holding'); }
-  b.addEventListener('pointerdown',function(e){ e.preventDefault(); b.classList.add('holding'); t=setTimeout(function(){ stop(); openPts(); },500); });
+  b.addEventListener('pointerdown',function(e){ e.preventDefault(); b.classList.add('holding'); t=setTimeout(function(){ stop(); openPts(); },250); });
   ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ b.addEventListener(ev,stop); });
   b.addEventListener('contextmenu',function(e){ e.preventDefault(); });
 })();
