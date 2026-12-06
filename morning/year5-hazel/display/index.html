@@ -112,12 +112,10 @@ body.night #dim{opacity:.82}
 .day tr:nth-child(even) td{background:#f6f9fc}
 .day tr.none td:first-child{color:var(--muted)}
 .day td.tick{white-space:nowrap}
-#sendBox{background:#fff;border-radius:1.4vh;padding:1.6vh 1.6vw;display:flex;gap:2vw;align-items:center;flex-wrap:wrap}
-#sendBox h3{font-size:clamp(16px,3vh,30px);font-weight:900;width:100%}
-#sendCode{flex:1;min-width:40%;font:700 clamp(14px,2.4vh,24px)/1.4 ui-monospace,Menlo,monospace;background:#fdf3ea;border:1px solid var(--line);border-radius:1vh;padding:1vh 1vw;word-break:break-all;user-select:all;-webkit-user-select:all}
-#sendQr{background:#fff;padding:6px;line-height:0}
-#sendQr img,#sendQr canvas{width:min(30vh,40vw)!important;height:auto!important}
-#copyBtn{border:0;border-radius:1.2vh;background:var(--blue);color:#fff;font-weight:900;font-size:clamp(16px,2.6vh,26px);padding:1.2vh 2vw}
+.csvBtns{display:flex;gap:1vw;flex-wrap:wrap;align-items:center}
+.csvBtns button{border:0;border-radius:1.2vh;background:#1f6b38;color:#fff;font-weight:900;font-size:clamp(14px,2.4vh,24px);padding:1.1vh 1.6vw}
+.csvBtns .lite{background:#fff;color:#1f6b38;border:2px solid #cfe7d6}
+.csvQr{line-height:0} .csvQr img,.csvQr canvas{width:min(34vh,50vw)!important;height:auto!important;margin-top:1vh}
 .day h3 .set{background:var(--blue);color:#fff;border-radius:1vh;padding:.2vh .8vw;margin-left:.6vw;font-size:.8em}
 .dayBtns{display:flex;gap:1vw;flex-wrap:wrap}
 .dayBtns .next{background:var(--blue)} .dayBtns .back{background:#fff;color:var(--blue-dk);border:2px solid var(--line)}
@@ -201,7 +199,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26a</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26b</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -237,7 +235,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26a';
+var VERSION = 'Y5-06.12.26b';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -419,10 +417,8 @@ function renderBromcom(){
   var dates=pendingDates();
   $('bromTabBtn').textContent='To enter in Bromcom'+(dates.length?' ('+dates.length+' day'+(dates.length===1?'':'s')+')':'');
   if(!dates.length){ $('tabBromcom').innerHTML='<p class="hint">Nothing waiting. Points you give will show here, ready to tick in Bromcom.</p>'; return; }
-  var code=bromCode();
-  $('tabBromcom').innerHTML='<div id="sendBox"><h3>Let Claude do it</h3><div id="sendCode">'+esc(code)+'</div><div id="sendQr"></div>'+
-    '<button type="button" id="copyBtn">Copy code</button><p class="hint" style="width:100%">Scan the square with your phone (or copy the code) and send it to Claude. It holds register numbers only, no initials. When Claude says it is all entered, tap Done below for each day.</p></div>'+
-    '<p class="hint">Children are in register order. Tick the same boxes in Bromcom and Save. If a child got more than one point in a category, the extra ones are on the next set.</p>'+dates.map(function(d){
+  $('tabBromcom').innerHTML=
+    '<p class="hint">Children are in register order. Tick the same boxes in Bromcom and Save. If a child got more than one point in a category, the extra ones are on the next set. Or use Copilot: each day has a CSV (StudentID = register number 1, 2, 3…; no initials).</p>'+dates.map(function(d){
     var grid={}, most=1; // initials -> [count per category]
     pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ var r=(grid[k]=grid[k]||[0,0,0,0,0]); r[e.c]++; if(r[e.c]>most) most=r[e.c]; }); });
     var n=Math.min(bromSet[d]||0,most-1); bromSet[d]=n;
@@ -431,25 +427,22 @@ function renderBromcom(){
     var rows=order.map(function(k){ var r=grid[k]||[0,0,0,0,0], any=r.some(function(c){ return c>n; });
       return '<tr'+(any?'':' class="none"')+'><td>'+esc(k)+'</td>'+r.map(function(c){ return '<td class="tick">'+(c>n?'✓':'')+'</td>'; }).join('')+'</tr>'; }).join('');
     var last=n>=most-1;
-    return '<div class="day"><h3>'+dayName(d)+(most>1?' <span class="set">Set '+(n+1)+' of '+most+'</span>':'')+'</h3><table><tr><th></th>'+CATS.map(function(c){ return '<th>'+c.n+'</th>'; }).join('')+'</tr>'+rows+'</table>'+
+    return '<div class="day"><h3>'+dayName(d)+(most>1?' <span class="set">Set '+(n+1)+' of '+most+'</span>':'')+'</h3><div class="csvBtns"><button type="button" data-dl="'+d+'">⬇ CSV for Copilot</button><button type="button" class="lite" data-cp="'+d+'">Copy CSV</button><button type="button" class="lite" data-qr="'+d+'">QR</button></div><div class="csvQr" id="qr'+d+'"></div><table><tr><th></th>'+CATS.map(function(c){ return '<th>'+c.n+'</th>'; }).join('')+'</tr>'+rows+'</table>'+
       '<div class="dayBtns">'+(n>0?'<button type="button" class="back" data-back="'+d+'">◀ Set '+n+'</button>':'')+
       (last?'<button type="button" data-done="'+d+'">✓ Done: all entered in Bromcom</button>'
            :'<button type="button" class="next" data-next="'+d+'">Saved in Bromcom: show set '+(n+2)+' ▶</button>')+'</div></div>';
   }).join('');
-  drawQr(code);
 }
-// Code for Claude to tick Bromcom: register numbers only (setup order, 1 = first line), never initials.
-// RNP1 DD.MM.YY c:rows ... / next day ('all' = every child once). Categories 1-5 in CATS order; a number twice = two points (second goes on set 2).
-function bromCode(){
-  return 'RNP1 '+pendingDates().map(function(d){
-    var p=d.split('-'), per=[[],[],[],[],[]], lost=0;
-    pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ var i=rnp.kids.indexOf(k); if(i<0) lost++; else per[e.c].push(i+1); }); });
-    return p[2]+'.'+p[1]+'.'+p[0].slice(2)+' '+per.map(function(a,c){ if(!a.length) return ''; a.sort(function(x,y){ return x-y; }); var all=a.length===rnp.kids.length&&a.every(function(x,j){ return x===j+1; }); return (c+1)+':'+(all?'all':a.join(',')); }).filter(Boolean).join(' ')+(lost?' ?'+lost:'');
-  }).join(' / ');
+// CSV for Copilot to fill Bromcom: one row per child, StudentID = register position (setup order, 1 = first line), never initials.
+// Columns in CATS order; each value = number of points that day.
+function csvFor(d){
+  var cnt=rnp.kids.map(function(){ return [0,0,0,0,0]; });
+  pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ var i=rnp.kids.indexOf(k); if(i>=0) cnt[i][e.c]++; }); });
+  return 'StudentID,Learning,Character,Welcome,Oracy,Rights\r\n'+cnt.map(function(r,i){ return (i+1)+','+r.join(','); }).join('\r\n')+'\r\n';
 }
 var qrLib=null;
-function drawQr(code){
-  function go(){ var box=$('sendQr'); if(!box||!window.QRCode) return; box.innerHTML=''; new QRCode(box,{text:code,width:512,height:512,correctLevel:QRCode.CorrectLevel.L}); }
+function drawQr(boxId,text){
+  function go(){ var box=$(boxId); if(!box||!window.QRCode) return; box.innerHTML=''; new QRCode(box,{text:text,width:512,height:512,correctLevel:QRCode.CorrectLevel.L}); }
   if(window.QRCode) return go();
   if(!qrLib){ qrLib=document.createElement('script'); qrLib.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js'; document.head.appendChild(qrLib); }
   qrLib.addEventListener('load',go);
@@ -492,11 +485,13 @@ $('catBtns').addEventListener('click',function(e){
   closePts();
 });
 $('tabBromcom').addEventListener('click',function(e){
-  if(e.target.id==='copyBtn'){ var t=$('sendCode').textContent;
-    function ok(){ toast('Copied',false); }
-    function fallback(){ var r=document.createRange(); r.selectNodeContents($('sendCode')); var s=getSelection(); s.removeAllRanges(); s.addRange(r); try{ document.execCommand('copy'); ok(); }catch(x){} }
-    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok,fallback); else fallback();
-    return; }
+  var dl=e.target.closest('[data-dl]'), cp=e.target.closest('[data-cp]'), qr=e.target.closest('[data-qr]');
+  if(dl){ var dd=dl.getAttribute('data-dl'), url=URL.createObjectURL(new Blob([csvFor(dd)],{type:'text/csv'})), a=document.createElement('a');
+    a.href=url; a.download='Hazel RNP '+dd+'.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },5000); toast('CSV saved to Downloads',false); return; }
+  if(cp){ var t=csvFor(cp.getAttribute('data-cp'));
+    var fallback=function(){ var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); toast('Copied',false); }catch(x){} ta.remove(); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Copied',false); },fallback); else fallback(); return; }
+  if(qr){ var dq=qr.getAttribute('data-qr'), box=$('qr'+dq); if(box.innerHTML){ box.innerHTML=''; return; } drawQr('qr'+dq,csvFor(dq)); return; }
   var nx=e.target.closest('[data-next]'), bk=e.target.closest('[data-back]');
   if(nx){ var dn=nx.getAttribute('data-next'); bromSet[dn]=(bromSet[dn]||0)+1; renderBromcom(); $('tabBromcom').scrollTop=0; return; }
   if(bk){ var db=bk.getAttribute('data-back'); bromSet[db]=Math.max(0,(bromSet[db]||0)-1); renderBromcom(); $('tabBromcom').scrollTop=0; return; }
