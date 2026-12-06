@@ -203,7 +203,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26f</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26g</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -247,7 +247,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26f';
+var VERSION = 'Y5-06.12.26g';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -508,8 +508,10 @@ $('pts').addEventListener('pointerdown',bumpIdle);
 $('ptsClose').addEventListener('click',closePts);
 $('ptsTop').addEventListener('click',function(e){ var t=e.target.closest('[data-tab]'); if(t) showTab(t.getAttribute('data-tab')); });
 $('kidGrid').addEventListener('click',function(e){ var b=e.target.closest('[data-k]'); if(!b) return; var k=b.getAttribute('data-k'); sel[k]=!sel[k]; renderKids(); });
-$('selAll').addEventListener('click',function(){ rnp.kids.forEach(function(k){ sel[k]=true; }); renderKids(); });
-$('selBar').addEventListener('click',function(e){ var b=e.target.closest('[data-selg]'); if(!b) return; var g=b.getAttribute('data-selg'); rnp.kids.forEach(function(k){ if(rnp.groups[k]===g) sel[k]=true; }); renderKids(); });
+$('selAll').addEventListener('click',function(){ toggleSet(rnp.kids.slice()); });
+$('selBar').addEventListener('click',function(e){ var b=e.target.closest('[data-selg]'); if(!b) return; var g=b.getAttribute('data-selg'); toggleSet(rnp.kids.filter(function(k){ return rnp.groups[k]===g; })); });
+// Tap a group (or Whole class) to choose them all; tap again to un-choose them.
+function toggleSet(ks){ var all=ks.length&&ks.every(function(k){ return sel[k]; }); ks.forEach(function(k){ if(all) delete sel[k]; else sel[k]=true; }); renderKids(); }
 $('selNone').addEventListener('click',function(){ sel={}; renderKids(); });
 $('catBtns').addEventListener('click',function(e){
   var b=e.target.closest('[data-c]'); if(!b) return;
