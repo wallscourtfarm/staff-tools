@@ -94,6 +94,8 @@ body.night #dim{opacity:.82}
 #kidGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(64px,8.5vw),1fr));grid-auto-rows:minmax(max(48px,8vh),1fr);gap:1vh .8vw;overflow:auto}
 #kidGrid button{border:.35vh solid var(--line);border-radius:1.2vh;background:#fff;font-size:clamp(18px,3.6vh,36px);font-weight:900;color:var(--ink)}
 #kidGrid button.sel{background:var(--honey);border-color:#c98a00;color:#fff}
+#kidGrid button.sel.gBG{background:#1a56d6;border-color:#123d99} #kidGrid button.sel.gHD{background:#c99800;border-color:#8f6c00} #kidGrid button.sel.gUWE{background:#d42020;border-color:#961616}
+#selBar button.gBG{background:#1a56d6;border-color:#1a56d6;color:#fff} #selBar button.gHD{background:#c99800;border-color:#c99800;color:#fff} #selBar button.gUWE{background:#d42020;border-color:#d42020;color:#fff}
 #selBar{display:flex;gap:1vw;align-items:center;flex-wrap:wrap}
 #selBar button{border:.3vh solid var(--line);border-radius:1.2vh;background:#fff;font-size:clamp(14px,2.4vh,24px);font-weight:800;padding:1vh 1.6vw}
 #selCount{font-size:clamp(14px,2.6vh,26px);font-weight:900;color:var(--blue-dk)}
@@ -201,7 +203,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26e</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26f</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -218,6 +220,9 @@ body.night #dim{opacity:.82}
     <div id="kidGrid"></div>
     <div id="selBar">
       <button type="button" id="selAll">Whole class</button>
+      <button type="button" class="gBG" data-selg="BG">Beaufort Grange</button>
+      <button type="button" class="gHD" data-selg="HD">Happy Days</button>
+      <button type="button" class="gUWE" data-selg="UWE">UWE</button>
       <button type="button" id="selNone">Clear</button>
       <span id="selCount">Tap children, then a category</span>
     </div>
@@ -242,7 +247,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26e';
+var VERSION = 'Y5-06.12.26f';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -409,7 +414,7 @@ function renderToday(){
 function selKeys(){ return rnp.kids.filter(function(k){ return sel[k]; }); }
 // Give tab: A-Z by first initial (easier to find). Bromcom list keeps the setup (register) order.
 function renderKids(){
-  $('kidGrid').innerHTML=rnp.kids.slice().sort(function(a,b){ return a.localeCompare(b); }).map(function(k){ return '<button type="button" data-k="'+esc(k)+'"'+(sel[k]?' class="sel"':'')+'>'+esc(k)+'</button>'; }).join('');
+  $('kidGrid').innerHTML=rnp.kids.slice().sort(function(a,b){ return a.localeCompare(b); }).map(function(k){ return '<button type="button" data-k="'+esc(k)+'"'+(sel[k]?' class="sel'+(rnp.groups[k]?' g'+rnp.groups[k]:'')+'"':'')+'>'+esc(k)+'</button>'; }).join('');
   var n=selKeys().length;
   $('selCount').textContent=n?n+' chosen. Now tap a category':'Tap children, then a category';
   $('catBtns').classList.toggle('off',!n);
@@ -504,6 +509,7 @@ $('ptsClose').addEventListener('click',closePts);
 $('ptsTop').addEventListener('click',function(e){ var t=e.target.closest('[data-tab]'); if(t) showTab(t.getAttribute('data-tab')); });
 $('kidGrid').addEventListener('click',function(e){ var b=e.target.closest('[data-k]'); if(!b) return; var k=b.getAttribute('data-k'); sel[k]=!sel[k]; renderKids(); });
 $('selAll').addEventListener('click',function(){ rnp.kids.forEach(function(k){ sel[k]=true; }); renderKids(); });
+$('selBar').addEventListener('click',function(e){ var b=e.target.closest('[data-selg]'); if(!b) return; var g=b.getAttribute('data-selg'); rnp.kids.forEach(function(k){ if(rnp.groups[k]===g) sel[k]=true; }); renderKids(); });
 $('selNone').addEventListener('click',function(){ sel={}; renderKids(); });
 $('catBtns').addEventListener('click',function(e){
   var b=e.target.closest('[data-c]'); if(!b) return;
