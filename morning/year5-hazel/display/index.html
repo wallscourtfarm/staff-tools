@@ -199,7 +199,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26b</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26c</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -235,7 +235,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26b';
+var VERSION = 'Y5-06.12.26c';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -436,9 +436,10 @@ function renderBromcom(){
 // CSV for Copilot to fill Bromcom: one row per child, StudentID = register position (setup order, 1 = first line), never initials.
 // Columns in CATS order; each value = number of points that day.
 function csvFor(d){
-  var cnt=rnp.kids.map(function(){ return [0,0,0,0,0]; });
+  // Copilot's spec: header order Learning,Welcome,Character,Oracy,Rights (Welcome before Character); at least 31 rows, zeros where nothing
+  var n=Math.max(31,rnp.kids.length), cnt=[]; for(var i=0;i<n;i++) cnt.push([0,0,0,0,0]);
   pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ var i=rnp.kids.indexOf(k); if(i>=0) cnt[i][e.c]++; }); });
-  return 'StudentID,Learning,Character,Welcome,Oracy,Rights\r\n'+cnt.map(function(r,i){ return (i+1)+','+r.join(','); }).join('\r\n')+'\r\n';
+  return 'StudentID,Learning,Welcome,Character,Oracy,Rights\r\n'+cnt.map(function(r,i){ return (i+1)+','+[r[0],r[2],r[1],r[3],r[4]].join(','); }).join('\r\n')+'\r\n';
 }
 var qrLib=null;
 function drawQr(boxId,text){
@@ -487,7 +488,7 @@ $('catBtns').addEventListener('click',function(e){
 $('tabBromcom').addEventListener('click',function(e){
   var dl=e.target.closest('[data-dl]'), cp=e.target.closest('[data-cp]'), qr=e.target.closest('[data-qr]');
   if(dl){ var dd=dl.getAttribute('data-dl'), url=URL.createObjectURL(new Blob([csvFor(dd)],{type:'text/csv'})), a=document.createElement('a');
-    a.href=url; a.download='Hazel RNP '+dd+'.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },5000); toast('CSV saved to Downloads',false); return; }
+    a.href=url; a.download='daily_awards.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },5000); toast('daily_awards.csv saved to Downloads',false); return; }
   if(cp){ var t=csvFor(cp.getAttribute('data-cp'));
     var fallback=function(){ var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); toast('Copied',false); }catch(x){} ta.remove(); };
     if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast('Copied',false); },fallback); else fallback(); return; }
