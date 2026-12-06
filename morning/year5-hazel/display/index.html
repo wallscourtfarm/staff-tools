@@ -77,6 +77,25 @@ header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:1vh 2vw;flex-direction:c
 #giveBtn.holding .fill{transform:scaleX(1);transition:transform .25s linear}
 #giveBtn span{position:relative;z-index:1}
 
+/* ---------- Countdown timer ---------- */
+#timerBtn{border:0;border-radius:1.6vh;background:#fde6d1;color:var(--blue-dk);font-size:clamp(16px,3.4vh,38px);font-weight:900;padding:1.2vh 2.4vw;font-variant-numeric:tabular-nums;white-space:nowrap}
+#timerBtn.run{background:var(--blue);color:#fff}
+#timerBtn.done{background:var(--red);color:#fff;animation:tmrFlash 1s steps(2) infinite}
+#tmr{position:fixed;inset:0;z-index:12;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.6vh;padding:3vh 3vw}
+#tmr[hidden]{display:none}
+#tmrClose{position:absolute;top:2vh;right:2vw;border:0;border-radius:1.2vh;background:var(--ink);color:#fff;font-size:clamp(15px,2.6vh,26px);font-weight:900;padding:1.2vh 2vw}
+#tmrMsg{font-size:clamp(24px,7vh,90px);font-weight:900;min-height:1em;line-height:1}
+#tmrTime{font-size:clamp(80px,min(36vh,28vw),460px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+#tmrBar{width:min(80vw,120vh);height:2.4vh;background:#fde6d1;border-radius:1.2vh;overflow:hidden}
+#tmrFill{display:block;height:100%;background:var(--blue);transform-origin:left;transition:transform .25s linear}
+.tmrRow{display:flex;gap:1.2vw;flex-wrap:wrap;justify-content:center}
+.tmrRow button{border:0;border-radius:1.4vh;background:#fff;color:var(--blue-dk);font-size:clamp(16px,3.4vh,36px);font-weight:900;padding:1.4vh 2.2vw;min-width:max(64px,8vw);box-shadow:0 .3vh .8vh rgba(168,82,11,.12)}
+.tmrRow button.on{background:var(--blue);color:#fff}
+#tmrGo{background:var(--green);color:#fff;min-width:max(160px,20vw)} #tmrGo.pause{background:var(--honey)}
+#tmr.done{background:var(--red);color:#fff;animation:tmrFlash 1s steps(2) infinite}
+#tmr.done #tmrBar{background:rgba(255,255,255,.3)}
+@keyframes tmrFlash{50%{filter:brightness(1.25)}}
+
 footer{grid-column:1/-1;display:flex;justify-content:space-between;font-size:clamp(10px,1.5vh,16px);color:var(--muted);font-weight:700}
 
 /* Evening/weekend dimming to save the screen */
@@ -175,6 +194,7 @@ body.night #dim{opacity:.82}
       <div id="clockText">
         <div id="digital">—</div>
         <div id="countdown">—</div>
+        <button type="button" id="timerBtn">⏱ Timer</button>
       </div>
     </div>
     <div id="wxRow">
@@ -203,7 +223,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26g</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26h</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -243,11 +263,29 @@ body.night #dim{opacity:.82}
     <p class="hint" id="noGroup"></p>
   </div>
 </div>
+<!-- Countdown timer: keeps running when closed; time left shows on the clock card -->
+<div id="tmr" hidden>
+  <button type="button" id="tmrClose">✕ Close</button>
+  <div id="tmrMsg"></div>
+  <div id="tmrTime">5:00</div>
+  <div id="tmrBar"><i id="tmrFill"></i></div>
+  <div class="tmrRow" id="tmrPresets"></div>
+  <div class="tmrRow">
+    <button type="button" data-add="-60">− 1 min</button>
+    <button type="button" data-add="-10">− 10 s</button>
+    <button type="button" data-add="10">+ 10 s</button>
+    <button type="button" data-add="60">+ 1 min</button>
+  </div>
+  <div class="tmrRow">
+    <button type="button" id="tmrGo">▶ Start</button>
+    <button type="button" id="tmrReset">↺ Reset</button>
+  </div>
+</div>
 <div id="toast"><span id="toastMsg"></span><button type="button" id="undoBtn">Undo</button></div>
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26g';
+var VERSION = 'Y5-06.12.26h';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -278,7 +316,8 @@ function tickClock(){
   $('digital').innerHTML=h12+':'+pad(m)+'<span class="ampm">'+(h<12?'am':'pm')+'</span>';
   $('date').textContent=DAYS[d.getDay()]+' '+ordinal(d.getDate())+' '+MONTHS[d.getMonth()];
   // dim before 7am, after 6pm, and at weekends; a tap wakes it for 10 minutes
-  document.body.classList.toggle('night', Date.now()>(wakeUntil||0) && (!isWeekday(d) || h<7 || h>=18));
+  // never dims while a timer is running or ringing
+  document.body.classList.toggle('night', Date.now()>(wakeUntil||0) && !(tmr&&(tmr.run||tmr.done)) && (!isWeekday(d) || h<7 || h>=18));
 }
 
 // ---------- term week + countdown (from TermDates) ----------
@@ -578,6 +617,69 @@ $('undoBtn').addEventListener('click',function(){
   toast('Undone',false);
 });
 
+// ---------- Countdown timer ----------
+// Counts to an end time (not tick by tick), so it stays right even if the tablet is busy. Last length used is remembered.
+var tmr={ set:load('timerSet')||300, left:0, end:0, run:false, done:false }; tmr.left=tmr.set;
+var actx=null, ringTimer=null, ringCount=0;
+function fmtT(s){ s=Math.max(0,Math.ceil(s)); var m=Math.floor(s/60); return m+':'+pad(s%60); }
+function tmrLeft(){ return tmr.run?(tmr.end-Date.now())/1000:tmr.left; }
+function renderTimer(){
+  var l=tmrLeft(), started=tmr.run||(tmr.left>0&&tmr.left<tmr.set);
+  $('tmrTime').textContent=fmtT(l);
+  $('tmrFill').style.transform='scaleX('+(tmr.set?Math.min(1,Math.max(0,l)/tmr.set):0)+')';
+  $('tmrMsg').textContent=tmr.done?'⏰ Time\'s up!':'';
+  $('tmr').classList.toggle('done',tmr.done);
+  $('tmrGo').textContent=tmr.run?'⏸ Pause':tmr.done?'▶ Start again':started?'▶ Carry on':'▶ Start';
+  $('tmrGo').classList.toggle('pause',tmr.run);
+  $('timerBtn').textContent=tmr.done?'⏰ Time\'s up':started?(tmr.run?'⏱ ':'⏸ ')+fmtT(l):'⏱ Timer';
+  $('timerBtn').classList.toggle('run',tmr.run); $('timerBtn').classList.toggle('done',tmr.done);
+  Array.prototype.forEach.call(document.querySelectorAll('#tmrPresets button'),function(b){ b.classList.toggle('on',+b.getAttribute('data-min')*60===tmr.set); });
+}
+function beep(){
+  if(!actx) return;
+  [0,.25,.5].forEach(function(t){
+    var o=actx.createOscillator(), g=actx.createGain(), at=actx.currentTime+t;
+    o.type='square'; o.frequency.value=880; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0.0001,at); g.gain.exponentialRampToValueAtTime(0.4,at+.02); g.gain.exponentialRampToValueAtTime(0.0001,at+.18);
+    o.start(at); o.stop(at+.2);
+  });
+}
+function stopRing(){ clearInterval(ringTimer); ringTimer=null; }
+function ring(){ stopRing(); ringCount=0; beep(); ringTimer=setInterval(function(){ if(++ringCount>=10) return stopRing(); beep(); },1500); } // about 15 seconds
+function unlockAudio(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){} }
+function setTimer(sec){ stopRing(); tmr.run=false; tmr.done=false; tmr.set=tmr.left=sec; save('timerSet',sec); renderTimer(); }
+$('tmrPresets').innerHTML=[1,2,3,5,10,15,20,30].map(function(m){ return '<button type="button" data-min="'+m+'">'+m+' min</button>'; }).join('');
+$('timerBtn').addEventListener('click',function(){ unlockAudio(); $('tmr').hidden=false; renderTimer(); });
+$('tmrClose').addEventListener('click',function(e){ e.stopPropagation(); stopRing(); if(tmr.done){ tmr.done=false; tmr.left=tmr.set; } $('tmr').hidden=true; renderTimer(); });
+$('tmr').addEventListener('click',function(e){
+  unlockAudio(); stopRing(); // any tap silences the alarm
+  var p=e.target.closest('[data-min]'), a=e.target.closest('[data-add]');
+  if(p) return setTimer(+p.getAttribute('data-min')*60);
+  if(a){ var d=+a.getAttribute('data-add');
+    if(tmr.run){ var nl=tmrLeft()+d; if(nl<1) return; tmr.end+=d*1000; tmr.set=Math.max(tmr.set+d,nl); }
+    else {
+      var fresh=tmr.done||Math.round(tmr.left)>=tmr.set; // not started yet: change the length itself
+      tmr.done=false; tmr.left=Math.max(0,Math.min(99*60,Math.round(fresh?tmr.set:tmr.left)+d));
+      if(fresh||tmr.left>tmr.set){ tmr.set=tmr.left; if(tmr.set) save('timerSet',tmr.set); }
+    }
+    return renderTimer(); }
+  if(e.target.closest('#tmrGo')){
+    if(tmr.run){ tmr.left=tmrLeft(); tmr.run=false; }
+    else { if(tmr.done||tmr.left<=0){ tmr.left=tmr.set; tmr.done=false; } if(tmr.left>0){ tmr.end=Date.now()+tmr.left*1000; tmr.run=true; } }
+    return renderTimer(); }
+  if(e.target.closest('#tmrReset')){ tmr.run=false; tmr.done=false; tmr.left=tmr.set; return renderTimer(); }
+});
+setInterval(function(){
+  if(!tmr.run) return;
+  if(Date.now()>=tmr.end){
+    tmr.run=false; tmr.left=0; tmr.done=true;
+    wakeUntil=Date.now()+10*60*1000; document.body.classList.remove('night');
+    closePts(); $('tmr').hidden=false; ring();
+  }
+  renderTimer();
+},250);
+renderTimer();
+
 // cached copies first, so the screen is full even if the Wi-Fi is slow
 state.terms=load('terms'); state.wx=load('wx');
 renderAll(); renderToday();
@@ -598,7 +700,7 @@ setInterval(renderTerm,60*1000);
 setInterval(refreshData,10*60*1000);
 // Pick up new versions by itself: check every 5 minutes, reload if the version has changed (not while the points screen is open)
 setInterval(function(){
-  if(!$('pts').hidden) return;
+  if(!$('pts').hidden || !$('tmr').hidden || tmr.run || tmr.done) return;
   fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():''; }).then(function(t){
     var m=t.match(/var VERSION = '([^']+)'/); if(m && m[1]!==VERSION) location.replace(location.pathname+'?v='+encodeURIComponent(m[1]));
   }).catch(function(){});
