@@ -125,6 +125,8 @@ body.night #dim{opacity:.82}
 #tabSetup{overflow:auto}
 #tabSetup label{font-size:clamp(14px,2.4vh,24px);font-weight:900;display:flex;flex-direction:column;gap:.6vh}
 #tabSetup textarea{min-height:24vh;border:.3vh solid var(--line);border-radius:1vh;padding:1vh;font-weight:800;text-transform:uppercase}
+#macCode{display:block;width:100%;box-sizing:border-box;margin-top:.6vh;border:.3vh solid var(--line);border-radius:1vh;padding:1vh;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+#tabSetup .csvBtns{margin:1vh 0}
 #tabSetup input{border:.3vh solid var(--line);border-radius:1vh;padding:1vh;font-weight:800;max-width:30em}
 #setupRow{display:flex;gap:2vw;flex-wrap:wrap}
 #tabSetup button{align-self:flex-start;border:0;border-radius:1.2vh;background:var(--blue);color:#fff;font-size:clamp(14px,2.4vh,24px);font-weight:900;padding:1.2vh 2.4vw}
@@ -199,7 +201,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26c</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26d</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -227,7 +229,12 @@ body.night #dim{opacity:.82}
       <textarea id="kidsInput" spellcheck="false" autocapitalize="characters" autocomplete="off"></textarea>
     </label>
     <button type="button" id="saveSetup">Save</button>
-    <p class="hint">Initials and points are kept on this tablet only. They are never sent online.</p>
+    <p class="hint">Initials are kept on this tablet only. They are never sent online.</p>
+    <label>Mac pairing code (Claude gives you this once)
+      <input id="macCode" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+    </label>
+    <div class="csvBtns"><button type="button" id="saveMac">Save code</button><button type="button" class="lite" id="testMac">Send test file to Mac</button></div>
+    <p class="hint">"Send to Mac" sends register numbers (1, 2, 3…) and point counts only, locked with this code, to the MacBook Pro's BromcomAwards folder. The test file arrives as daily_awards_TEST.csv, never the real file.</p>
     <p class="hint" id="noGroup"></p>
   </div>
 </div>
@@ -235,7 +242,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26c';
+var VERSION = 'Y5-06.12.26d';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -427,7 +434,7 @@ function renderBromcom(){
     var rows=order.map(function(k){ var r=grid[k]||[0,0,0,0,0], any=r.some(function(c){ return c>n; });
       return '<tr'+(any?'':' class="none"')+'><td>'+esc(k)+'</td>'+r.map(function(c){ return '<td class="tick">'+(c>n?'✓':'')+'</td>'; }).join('')+'</tr>'; }).join('');
     var last=n>=most-1;
-    return '<div class="day"><h3>'+dayName(d)+(most>1?' <span class="set">Set '+(n+1)+' of '+most+'</span>':'')+'</h3><div class="csvBtns"><button type="button" data-dl="'+d+'">⬇ CSV for Copilot</button><button type="button" class="lite" data-cp="'+d+'">Copy CSV</button><button type="button" class="lite" data-qr="'+d+'">QR</button></div><div class="csvQr" id="qr'+d+'"></div><table><tr><th></th>'+CATS.map(function(c){ return '<th>'+c.n+'</th>'; }).join('')+'</tr>'+rows+'</table>'+
+    return '<div class="day"><h3>'+dayName(d)+(most>1?' <span class="set">Set '+(n+1)+' of '+most+'</span>':'')+'</h3><div class="csvBtns"><button type="button" data-mac="'+d+'">➜ Send to Mac</button><button type="button" class="lite" data-dl="'+d+'">⬇ Download CSV</button><button type="button" class="lite" data-cp="'+d+'">Copy CSV</button><button type="button" class="lite" data-qr="'+d+'">QR</button></div><div class="csvQr" id="qr'+d+'"></div><table><tr><th></th>'+CATS.map(function(c){ return '<th>'+c.n+'</th>'; }).join('')+'</tr>'+rows+'</table>'+
       '<div class="dayBtns">'+(n>0?'<button type="button" class="back" data-back="'+d+'">◀ Set '+n+'</button>':'')+
       (last?'<button type="button" data-done="'+d+'">✓ Done: all entered in Bromcom</button>'
            :'<button type="button" class="next" data-next="'+d+'">Saved in Bromcom: show set '+(n+2)+' ▶</button>')+'</div></div>';
@@ -441,6 +448,28 @@ function csvFor(d){
   pending().forEach(function(e){ if(e.d!==d) return; e.k.forEach(function(k){ var i=rnp.kids.indexOf(k); if(i>=0) cnt[i][e.c]++; }); });
   return 'StudentID,Learning,Welcome,Character,Oracy,Rights\r\n'+cnt.map(function(r,i){ return (i+1)+','+[r[0],r[2],r[1],r[3],r[4]].join(','); }).join('\r\n')+'\r\n';
 }
+// Send to the MacBook Pro via the rnp-relay Worker. AES-GCM, key and box both derived from the pairing code;
+// the relay only ever holds ciphertext, and the Pro deletes each one when it collects it (3-day expiry anyway).
+var RELAY='https://rnp-relay.innes-mclean.workers.dev/b/', MAC_KEY='fireDisplay_macCode';
+function macCode(){ try{ return (localStorage.getItem(MAC_KEY)||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }catch(e){ return ''; } }
+function sendToMac(d,csv){
+  var code=macCode(); if(code.length<20){ toast('Add the Mac pairing code in Set up first',false); return; }
+  if(!window.crypto||!crypto.subtle){ toast('This browser can\'t lock the file: use Download',false); return; }
+  var enc=new TextEncoder(), sha=function(t){ return crypto.subtle.digest('SHA-256',enc.encode(t)); };
+  var b64=function(buf){ var s='', a=new Uint8Array(buf); for(var i=0;i<a.length;i++) s+=String.fromCharCode(a[i]); return btoa(s); };
+  var iv=crypto.getRandomValues(new Uint8Array(12)), box;
+  sha('rnp-box:'+code).then(function(h){ box=Array.prototype.map.call(new Uint8Array(h),function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); return sha('rnp-key:'+code); })
+  .then(function(k){ return crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt']); })
+  .then(function(key){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(csv)); })
+  .then(function(ct){ return fetch(RELAY+box,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d:d,iv:b64(iv),ct:b64(ct)})}); })
+  .then(function(r){ if(!r.ok) throw new Error(r.status); toast(d==='2000-01-01'?'Test sent: daily_awards_TEST.csv on the Mac within 3 minutes':'Sent: on the Mac within 3 minutes',false); })
+  .catch(function(){ toast('Couldn\'t send: check the Wi-Fi and try again',false); });
+}
+function testCsv(){ var rows=[]; for(var i=1;i<=31;i++) rows.push(i+','+[i%4===1?1:0,i%7===2?1:0,i%5===3?1:0,i===4?2:0,i===31?1:0].join(',')); return 'StudentID,Learning,Welcome,Character,Oracy,Rights\r\n'+rows.join('\r\n')+'\r\n'; }
+$('saveMac').addEventListener('click',function(){ var c=$('macCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==20){ toast('That code should be 20 letters and numbers',false); return; }
+  try{ localStorage.setItem(MAC_KEY,c); }catch(e){} $('macCode').value=c.replace(/(.{5})(?=.)/g,'$1-'); toast('Code saved',false); });
+$('testMac').addEventListener('click',function(){ sendToMac('2000-01-01',testCsv()); });
 var qrLib=null;
 function drawQr(boxId,text){
   function go(){ var box=$(boxId); if(!box||!window.QRCode) return; box.innerHTML=''; new QRCode(box,{text:text,width:512,height:512,correctLevel:QRCode.CorrectLevel.L}); }
@@ -453,7 +482,7 @@ function showTab(name){
   ['Give','Bromcom','Setup'].forEach(function(t){ $('tab'+t).hidden=t!==name; });
   Array.prototype.forEach.call(document.querySelectorAll('#ptsTop [data-tab]'),function(b){ b.classList.toggle('on',b.getAttribute('data-tab')===name); });
   if(name==='Bromcom') renderBromcom();
-  if(name==='Setup'){ $('kidsInput').value=rnp.kids.map(function(k){ return rnp.groups[k]?k+','+rnp.groups[k]:k; }).join('\n'); renderNoGroup(); }
+  if(name==='Setup'){ $('macCode').value=macCode().replace(/(.{5})(?=.)/g,'$1-'); $('kidsInput').value=rnp.kids.map(function(k){ return rnp.groups[k]?k+','+rnp.groups[k]:k; }).join('\n'); renderNoGroup(); }
 }
 var idleTimer=null;
 function bumpIdle(){ clearTimeout(idleTimer); idleTimer=setTimeout(closePts, 2*60*1000); }
@@ -486,6 +515,7 @@ $('catBtns').addEventListener('click',function(e){
   closePts();
 });
 $('tabBromcom').addEventListener('click',function(e){
+  var mac=e.target.closest('[data-mac]'); if(mac){ var dm=mac.getAttribute('data-mac'); sendToMac(dm,csvFor(dm)); return; }
   var dl=e.target.closest('[data-dl]'), cp=e.target.closest('[data-cp]'), qr=e.target.closest('[data-qr]');
   if(dl){ var dd=dl.getAttribute('data-dl'), url=URL.createObjectURL(new Blob([csvFor(dd)],{type:'text/csv'})), a=document.createElement('a');
     a.href=url; a.download='daily_awards.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },5000); toast('daily_awards.csv saved to Downloads',false); return; }
