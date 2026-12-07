@@ -223,7 +223,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-06.12.26h</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-07.12.26a</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -285,12 +285,12 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-06.12.26h';
+var VERSION = 'Y5-07.12.26a';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
 // Wallscourt Farm Academy, Stoke Gifford
-var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.502&longitude=-2.551&current=temperature_2m,weather_code,is_day,precipitation&minutely_15=precipitation&forecast_minutely_15=12&hourly=precipitation_probability,precipitation,temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=2&models=ukmo_seamless';
+var WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.502&longitude=-2.551&current=temperature_2m,weather_code,is_day,precipitation&minutely_15=precipitation&forecast_minutely_15=12&hourly=precipitation_probability,precipitation,temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FLondon&forecast_days=3&models=ukmo_seamless';
 var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -362,6 +362,11 @@ function wmo(code,day){ var w=WMO[code]||['🌡️','']; return (!day&&w[2])?[w[
 function renderWeather(){
   var w=state.wx; if(!w||!w.current) return;
   var c=w.current, now=new Date(), todayIso=iso(now);
+  var stale=Date.now()-(load('wxAt')||0)>90*60*1000;
+  if(stale){ // no Wi-Fi for a while: use this hour from the saved forecast instead of the old "now"
+    var hi=w.hourly.time.indexOf(todayIso+'T'+pad(now.getHours())+':00');
+    if(hi>=0) c={temperature_2m:w.hourly.temperature_2m[hi], weather_code:w.hourly.weather_code[hi], is_day:w.hourly.is_day[hi], precipitation:w.hourly.precipitation[hi]};
+  }
   var x=wmo(c.weather_code, c.is_day===1);
   $('wxIcon').textContent=x[0];
   $('wxNow').textContent=Math.round(c.temperature_2m)+'°C';
@@ -384,7 +389,7 @@ function renderWeather(){
   $('wxTip').textContent=tip; $('wxTip').style.display=tip?'':'none';
   // Next 2 hours, 15-minute steps: when does rain start or stop?
   var soon='', m15=w.minutely_15, nowIso=iso(now)+'T'+pad(now.getHours())+':'+pad(now.getMinutes());
-  if(m15&&m15.time){
+  if(m15&&m15.time&&!stale){
     var wetNow=(c.precipitation||0)>=0.1, change=-1;
     for(var k=0;k<m15.time.length;k++){ if(m15.time[k]<=nowIso) continue; var wet=(m15.precipitation[k]||0)>=0.1; if(wet!==wetNow){ change=k; break; } }
     var mins=change<0?0:Math.max(15,Math.round((new Date(m15.time[change])-now)/60000/15)*15);
@@ -408,11 +413,20 @@ function renderWeather(){
 function refreshData(){
   return Promise.all([
     getJSON(TERM_URL).then(function(j){ if(j&&j.rows){ state.terms=j.rows; save('terms',j.rows); } }).catch(function(){}),
-    getJSON(WX_URL).then(function(j){ state.wx=j; save('wx',j); }).catch(function(){})
-  ]).then(function(){
-    renderAll();
-    var d=new Date(); $('updated').textContent='Updated '+(d.getHours()%12||12)+':'+pad(d.getMinutes())+(d.getHours()<12?'am':'pm');
-  });
+    getJSON(WX_URL).then(function(j){ state.wx=j; save('wx',j); save('wxAt',Date.now()); }).catch(function(){})
+  ]).then(function(){ renderAll(); renderStatus(); });
+}
+function hm(t){ var d=new Date(t); return (d.getHours()%12||12)+':'+pad(d.getMinutes())+(d.getHours()<12?'am':'pm'); }
+// Footer: when the weather was last fetched, and whether today's points are still waiting for Wi-Fi
+function renderStatus(){
+  var at=load('wxAt'), n=new Date(), d=iso(n), txt;
+  if(!at) txt='Tap the screen for full screen';
+  else if(Date.now()-at<20*60*1000) txt='Updated '+hm(at);
+  else txt='No Wi-Fi · weather from '+(iso(new Date(at))===d?'':DAYS[new Date(at).getDay()]+' ')+hm(at);
+  var unsent=false;
+  try{ unsent=isWeekday(n) && n.getHours()>=16 && macCode().length>=20 && localStorage.getItem(SENT_KEY)!==d && pending().some(function(e){ return e.d===d; }); }catch(e){}
+  if(unsent) txt='📶 Points waiting to send: switch on the Wi-Fi · '+txt;
+  $('updated').textContent=txt;
 }
 function renderAll(){ tickClock(); renderTerm(); renderWeather(); renderToday(); }
 
@@ -497,7 +511,7 @@ function csvFor(d){
 var RELAY='https://rnp-relay.innes-mclean.workers.dev/b/', MAC_KEY='fireDisplay_macCode';
 function macCode(){ try{ return (localStorage.getItem(MAC_KEY)||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }catch(e){ return ''; } }
 var SENT_KEY='fireDisplay_macSentDay';
-function sendToMac(d,csv){
+function sendToMac(d,csv,quiet){
   var code=macCode(); if(code.length<20){ toast('Add the Mac pairing code in Set up first',false); return; }
   if(!window.crypto||!crypto.subtle){ toast('This browser can\'t lock the file: use Download',false); return; }
   var enc=new TextEncoder(), sha=function(t){ return crypto.subtle.digest('SHA-256',enc.encode(t)); };
@@ -507,8 +521,8 @@ function sendToMac(d,csv){
   .then(function(k){ return crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt']); })
   .then(function(key){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(csv)); })
   .then(function(ct){ return fetch(RELAY+box,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d:d,iv:b64(iv),ct:b64(ct)})}); })
-  .then(function(r){ if(!r.ok) throw new Error(r.status); if(d!=='2000-01-01') try{ localStorage.setItem(SENT_KEY,d); }catch(e){} toast(d==='2000-01-01'?'Test sent: daily_awards_TEST.csv on the Mac within 3 minutes':'Sent: on the Mac within 3 minutes',false); })
-  .catch(function(){ toast('Couldn\'t send: check the Wi-Fi and try again',false); });
+  .then(function(r){ if(!r.ok) throw new Error(r.status); if(d!=='2000-01-01') try{ localStorage.setItem(SENT_KEY,d); }catch(e){} toast(d==='2000-01-01'?'Test sent: daily_awards_TEST.csv on the Mac within 3 minutes':'Sent: on the Mac within 3 minutes',false); renderStatus(); })
+  .catch(function(){ if(!quiet) toast('Couldn\'t send: check the Wi-Fi and try again',false); });
 }
 function testCsv(){ var rows=[]; for(var i=1;i<=31;i++) rows.push(i+','+[i%4===1?1:0,i%7===2?1:0,i%5===3?1:0,i===4?2:0,i===31?1:0].join(',')); return 'StudentID,Learning,Welcome,Character,Oracy,Rights\r\n'+rows.join('\r\n')+'\r\n'; }
 $('saveMac').addEventListener('click',function(){ var c=$('macCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
@@ -682,18 +696,24 @@ renderTimer();
 
 // cached copies first, so the screen is full even if the Wi-Fi is slow
 state.terms=load('terms'); state.wx=load('wx');
-renderAll(); renderToday();
+renderAll(); renderToday(); renderStatus();
 refreshData();
 
 // Send today's points to the Mac by itself at 4pm on weekdays (once a day; only if there are points and a pairing code).
 // If the tablet was off at 4pm it sends as soon as it is back on that evening. "Send to Mac" still works by hand.
-setInterval(function(){
+// With no Wi-Fi it keeps trying quietly every minute, and straight away when the Wi-Fi comes back.
+function autoSend(){
   var n=new Date(), d=iso(n);
   if(!isWeekday(n) || n.getHours()<16 || macCode().length<20) return;
   try{ if(localStorage.getItem(SENT_KEY)===d) return; }catch(e){ return; }
   if(!pending().some(function(e){ return e.d===d; })) return;
-  sendToMac(d,csvFor(d));
-}, 60*1000);
+  sendToMac(d,csvFor(d),true);
+}
+setInterval(function(){ autoSend(); renderStatus(); }, 60*1000);
+// Wi-Fi back: send any waiting points and fetch fresh weather
+window.addEventListener('online',function(){ autoSend(); refreshData(); });
+// Keep a copy of this page on the tablet so it still opens with no Wi-Fi
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 
 setInterval(tickClock,1000);
 setInterval(renderTerm,60*1000);
