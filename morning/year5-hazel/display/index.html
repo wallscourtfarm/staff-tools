@@ -117,6 +117,9 @@ body.night #dim{opacity:.82}
 #selBar button.gBG{background:#1a56d6;border-color:#1a56d6;color:#fff} #selBar button.gHD{background:#c99800;border-color:#c99800;color:#fff} #selBar button.gUWE{background:#d42020;border-color:#d42020;color:#fff}
 #selBar{display:flex;gap:1vw;align-items:center;flex-wrap:wrap}
 #selBar button{border:.3vh solid var(--line);border-radius:1.2vh;background:#fff;font-size:clamp(14px,2.4vh,24px);font-weight:800;padding:1vh 1.6vw}
+#kidGrid button.away{background:#eceff3;border-style:dashed;color:#9aa3ad;text-decoration:line-through}
+#selBar #absBtn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+#tabGive.absMode #catBtns{visibility:hidden}
 #selCount{font-size:clamp(14px,2.6vh,26px);font-weight:900;color:var(--blue-dk)}
 #catBtns{display:grid;grid-template-columns:repeat(5,1fr);gap:.8vw}
 #catBtns button{border:0;border-radius:1.4vh;background:var(--green);color:#fff;font-size:clamp(13px,2.4vh,24px);font-weight:900;padding:1.6vh .6vw;line-height:1.15;min-height:max(56px,10vh)}
@@ -223,7 +226,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-07.12.26a</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-07.12.26b</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -244,6 +247,7 @@ body.night #dim{opacity:.82}
       <button type="button" class="gHD" data-selg="HD">Happy Days</button>
       <button type="button" class="gUWE" data-selg="UWE">UWE</button>
       <button type="button" id="selNone">Clear</button>
+      <button type="button" id="absBtn">Absent</button>
       <span id="selCount">Tap children, then a category</span>
     </div>
     <div id="catBtns"></div>
@@ -285,7 +289,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-07.12.26a';
+var VERSION = 'Y5-07.12.26b';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -444,7 +448,12 @@ var CATS=[
 var GROUPS=[{id:'BG',n:'Beaufort Grange'},{id:'HD',n:'Happy Days'},{id:'UWE',n:'UWE'}];
 ['rnpJar','rnpTarget','rnpReward'].forEach(function(k){ try{ localStorage.removeItem('fireDisplay_'+k); }catch(e){} }); // old jar settings
 var rnp={ kids:load('rnpKids')||[], groups:load('rnpGroups')||{}, log:load('rnpLog')||[] };
-var sel={}, lastEntry=null;
+var sel={}, lastEntry=null, absMode=false;
+// Absent today: kept for today only (a new day starts with everyone in). Away children are skipped by Whole class and group buttons.
+var away=(function(){ var a=load('rnpAway'); return a&&a.d===iso(new Date())?a.k:{}; })();
+function isAway(k){ return !!away[k]; }
+function saveAway(){ save('rnpAway',{d:iso(new Date()),k:away}); }
+function freshAway(){ var a=load('rnpAway'); if(!a||a.d!==iso(new Date())) away={}; }
 function saveRnp(){
   // keep 60 days of finished entries; anything not yet in Bromcom is never dropped
   var cut=iso(new Date(Date.now()-60*864e5));
@@ -467,9 +476,11 @@ function renderToday(){
 function selKeys(){ return rnp.kids.filter(function(k){ return sel[k]; }); }
 // Give tab: A-Z by first initial (easier to find). Bromcom list keeps the setup (register) order.
 function renderKids(){
-  $('kidGrid').innerHTML=rnp.kids.slice().sort(function(a,b){ return a.localeCompare(b); }).map(function(k){ return '<button type="button" data-k="'+esc(k)+'"'+(sel[k]?' class="sel'+(rnp.groups[k]?' g'+rnp.groups[k]:'')+'"':'')+'>'+esc(k)+'</button>'; }).join('');
-  var n=selKeys().length;
-  $('selCount').textContent=n?n+' chosen. Now tap a category':'Tap children, then a category';
+  $('kidGrid').innerHTML=rnp.kids.slice().sort(function(a,b){ return a.localeCompare(b); }).map(function(k){ return '<button type="button" data-k="'+esc(k)+'"'+(isAway(k)?' class="away"':sel[k]?' class="sel'+(rnp.groups[k]?' g'+rnp.groups[k]:'')+'"':'')+'>'+esc(k)+'</button>'; }).join('');
+  var n=selKeys().length, na=Object.keys(away).filter(function(k){ return away[k]; }).length;
+  $('absBtn').textContent=absMode?'✓ Done':'Absent'+(na?' ('+na+')':'');
+  $('absBtn').classList.toggle('on',absMode); $('tabGive').classList.toggle('absMode',absMode);
+  $('selCount').textContent=absMode?'Tap children who are away today. Tap again if they arrive.':n?n+' chosen. Now tap a category':'Tap children, then a category';
   $('catBtns').classList.toggle('off',!n);
 }
 $('catBtns').innerHTML=CATS.map(function(c,i){ return '<button type="button" data-c="'+i+'"><b>'+c.e+'</b>'+c.n+'</button>'; }).join('');
@@ -545,7 +556,7 @@ function showTab(name){
 }
 var idleTimer=null;
 function bumpIdle(){ clearTimeout(idleTimer); idleTimer=setTimeout(closePts, 2*60*1000); }
-function openPts(){ $('toast').classList.remove('show'); sel={}; renderKids(); renderBromcom(); showTab(rnp.kids.length?'Give':'Setup'); $('pts').hidden=false; bumpIdle(); }
+function openPts(){ $('toast').classList.remove('show'); sel={}; absMode=false; freshAway(); renderKids(); renderBromcom(); showTab(rnp.kids.length?'Give':'Setup'); $('pts').hidden=false; bumpIdle(); }
 function closePts(){ $('pts').hidden=true; sel={}; clearTimeout(idleTimer); if(document.activeElement) document.activeElement.blur(); }
 
 // Hold the button for a quarter of a second, so a passing child doesn't open it
@@ -560,11 +571,15 @@ function closePts(){ $('pts').hidden=true; sel={}; clearTimeout(idleTimer); if(d
 $('pts').addEventListener('pointerdown',bumpIdle);
 $('ptsClose').addEventListener('click',closePts);
 $('ptsTop').addEventListener('click',function(e){ var t=e.target.closest('[data-tab]'); if(t) showTab(t.getAttribute('data-tab')); });
-$('kidGrid').addEventListener('click',function(e){ var b=e.target.closest('[data-k]'); if(!b) return; var k=b.getAttribute('data-k'); sel[k]=!sel[k]; renderKids(); });
-$('selAll').addEventListener('click',function(){ toggleSet(rnp.kids.slice()); });
-$('selBar').addEventListener('click',function(e){ var b=e.target.closest('[data-selg]'); if(!b) return; var g=b.getAttribute('data-selg'); toggleSet(rnp.kids.filter(function(k){ return rnp.groups[k]===g; })); });
+$('kidGrid').addEventListener('click',function(e){ var b=e.target.closest('[data-k]'); if(!b) return; var k=b.getAttribute('data-k');
+  if(absMode){ if(away[k]) delete away[k]; else { away[k]=true; delete sel[k]; } saveAway(); renderKids(); return; }
+  if(isAway(k)){ toast(k+' is marked absent. Tap Absent to change',false); return; }
+  sel[k]=!sel[k]; renderKids(); });
+$('absBtn').addEventListener('click',function(){ absMode=!absMode; if(absMode) freshAway(); renderKids(); });
+$('selAll').addEventListener('click',function(){ toggleSet(rnp.kids.filter(function(k){ return !isAway(k); })); });
+$('selBar').addEventListener('click',function(e){ var b=e.target.closest('[data-selg]'); if(!b) return; var g=b.getAttribute('data-selg'); toggleSet(rnp.kids.filter(function(k){ return rnp.groups[k]===g && !isAway(k); })); });
 // Tap a group (or Whole class) to choose them all; tap again to un-choose them.
-function toggleSet(ks){ var all=ks.length&&ks.every(function(k){ return sel[k]; }); ks.forEach(function(k){ if(all) delete sel[k]; else sel[k]=true; }); renderKids(); }
+function toggleSet(ks){ if(absMode){ absMode=false; } var all=ks.length&&ks.every(function(k){ return sel[k]; }); ks.forEach(function(k){ if(all) delete sel[k]; else sel[k]=true; }); renderKids(); }
 $('selNone').addEventListener('click',function(){ sel={}; renderKids(); });
 $('catBtns').addEventListener('click',function(e){
   var b=e.target.closest('[data-c]'); if(!b) return;
