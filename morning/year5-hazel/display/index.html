@@ -226,7 +226,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-07.12.26b</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-07.12.26c</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -289,7 +289,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-07.12.26b';
+var VERSION = 'Y5-07.12.26c';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -449,11 +449,11 @@ var GROUPS=[{id:'BG',n:'Beaufort Grange'},{id:'HD',n:'Happy Days'},{id:'UWE',n:'
 ['rnpJar','rnpTarget','rnpReward'].forEach(function(k){ try{ localStorage.removeItem('fireDisplay_'+k); }catch(e){} }); // old jar settings
 var rnp={ kids:load('rnpKids')||[], groups:load('rnpGroups')||{}, log:load('rnpLog')||[] };
 var sel={}, lastEntry=null, absMode=false;
-// Absent today: kept for today only (a new day starts with everyone in). Away children are skipped by Whole class and group buttons.
-var away=(function(){ var a=load('rnpAway'); return a&&a.d===iso(new Date())?a.k:{}; })();
+// Absent: stays set (across openings and days) until Innes taps the child back in. Away children are skipped by Whole class and group buttons.
+var away=(function(){ var a=load('rnpAway'); return a&&a.k||{}; })();
 function isAway(k){ return !!away[k]; }
 function saveAway(){ save('rnpAway',{d:iso(new Date()),k:away}); }
-function freshAway(){ var a=load('rnpAway'); if(!a||a.d!==iso(new Date())) away={}; }
+function freshAway(){}
 function saveRnp(){
   // keep 60 days of finished entries; anything not yet in Bromcom is never dropped
   var cut=iso(new Date(Date.now()-60*864e5));
@@ -480,7 +480,7 @@ function renderKids(){
   var n=selKeys().length, na=Object.keys(away).filter(function(k){ return away[k]; }).length;
   $('absBtn').textContent=absMode?'✓ Done':'Absent'+(na?' ('+na+')':'');
   $('absBtn').classList.toggle('on',absMode); $('tabGive').classList.toggle('absMode',absMode);
-  $('selCount').textContent=absMode?'Tap children who are away today. Tap again if they arrive.':n?n+' chosen. Now tap a category':'Tap children, then a category';
+  $('selCount').textContent=absMode?'Tap children who are away. They stay marked until you tap them again.':n?n+' chosen. Now tap a category':'Tap children, then a category';
   $('catBtns').classList.toggle('off',!n);
 }
 $('catBtns').innerHTML=CATS.map(function(c,i){ return '<button type="button" data-c="'+i+'"><b>'+c.e+'</b>'+c.n+'</button>'; }).join('');
