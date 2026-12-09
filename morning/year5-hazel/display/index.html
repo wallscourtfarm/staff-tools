@@ -226,7 +226,7 @@ body.night #dim{opacity:.82}
 
   <footer>
     <span id="updated">Tap the screen for full screen</span>
-    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-09.12.26a</span></span>
+    <span>Wallscourt Farm Academy · Hazel · <span id="version">Y5-09.12.26b</span></span>
   </footer>
 </div>
 <div id="dim"></div>
@@ -289,7 +289,7 @@ body.night #dim{opacity:.82}
 
 <script>
 'use strict';
-var VERSION = 'Y5-09.12.26a';
+var VERSION = 'Y5-09.12.26b';
 // Public, read-only sources (no login needed on a classroom display)
 // PUBLIC_READ_TOKEN: can only read TermDates (see wfa-data SYSTEM.md 3.4); same as the morning boards
 var TERM_URL = 'https://api.wallscourt-farm-academy.co.uk/planning/tab?tab=TermDates&token=ac8f1237baba46f6ff07442ceb9cb22f3ddf0e3ff80a477b';
@@ -386,9 +386,9 @@ function renderWeather(){
   var tip='';
   if(isWeekday(now) && now.getHours()<14){
     if(maxRain>=70) tip='☔ Wet play likely';
-    else if(maxRain>=40) tip='🧥 Might rain at playtime';
+    else if(maxRain>=40) tip='🧥 Might rain at fresh air break';
     else if(minT<=5) tip='🧣 Cold! Coats on outside';
-    else tip='😊 Dry for playtime';
+    else tip='😊 Dry for fresh air break';
   }
   $('wxTip').textContent=tip; $('wxTip').style.display=tip?'':'none';
   // Next 2 hours, 15-minute steps: when does rain start or stop?
@@ -448,6 +448,8 @@ var CATS=[
 var GROUPS=[{id:'BG',n:'Beaufort Grange'},{id:'HD',n:'Happy Days'},{id:'UWE',n:'UWE'}];
 ['rnpJar','rnpTarget','rnpReward'].forEach(function(k){ try{ localStorage.removeItem('fireDisplay_'+k); }catch(e){} }); // old jar settings
 var rnp={ kids:load('rnpKids')||[], groups:load('rnpGroups')||{}, log:load('rnpLog')||[] };
+// One-off 09.12.26: Mon 7 and Tue 8 Dec are already in Bromcom, so take them off the send list.
+try{ if(!localStorage.getItem('fireDisplay_sentFix0912')){ rnp.log.forEach(function(x){ if(x.d<'2026-12-09') x.done=true; }); save('rnpLog',rnp.log); localStorage.setItem('fireDisplay_sentFix0912','1'); } }catch(e){}
 var sel={}, lastEntry=null, absMode=false;
 // Absent: stays set (across openings and days) until Innes taps the child back in. Away children are skipped by Whole class and group buttons.
 var away=(function(){ var a=load('rnpAway'); return a&&a.k||{}; })();
@@ -532,7 +534,7 @@ function sendToMac(d,csv,quiet){
   .then(function(k){ return crypto.subtle.importKey('raw',k,'AES-GCM',false,['encrypt']); })
   .then(function(key){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,enc.encode(csv)); })
   .then(function(ct){ return fetch(RELAY+box,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({d:d,iv:b64(iv),ct:b64(ct)})}); })
-  .then(function(r){ if(!r.ok) throw new Error(r.status); if(d!=='2000-01-01') try{ localStorage.setItem(SENT_KEY,d); }catch(e){} toast(d==='2000-01-01'?'Test sent: daily_awards_TEST.csv on the Mac within 3 minutes':'Sent: on the Mac within 3 minutes',false); renderStatus(); })
+  .then(function(r){ if(!r.ok) throw new Error(r.status); if(d!=='2000-01-01'){ try{ localStorage.setItem(SENT_KEY,d); }catch(e){} rnp.log.forEach(function(x){ if(x.d===d) x.done=true; }); saveRnp(); renderBromcom(); } toast(d==='2000-01-01'?'Test sent: daily_awards_TEST.csv on the Mac within 3 minutes':'Sent: on the Mac within 3 minutes',false); renderStatus(); })
   .catch(function(){ if(!quiet) toast('Couldn\'t send: check the Wi-Fi and try again',false); });
 }
 function testCsv(){ var rows=[]; for(var i=1;i<=31;i++) rows.push(i+','+[i%4===1?1:0,i%7===2?1:0,i%5===3?1:0,i===4?2:0,i===31?1:0].join(',')); return 'StudentID,Learning,Welcome,Character,Oracy,Rights\r\n'+rows.join('\r\n')+'\r\n'; }
@@ -717,9 +719,12 @@ refreshData();
 // Send today's points to the Mac by itself at 4pm on weekdays (once a day; only if there are points and a pairing code).
 // If the tablet was off at 4pm it sends as soon as it is back on that evening. "Send to Mac" still works by hand.
 // With no Wi-Fi it keeps trying quietly every minute, and straight away when the Wi-Fi comes back.
+// Earlier days that never went (tablet offline at 4pm) go any time there is Wi-Fi. A day comes off the list once the Mac has it.
 function autoSend(){
   var n=new Date(), d=iso(n);
-  if(!isWeekday(n) || n.getHours()<16 || macCode().length<20) return;
+  if(macCode().length<20) return;
+  pendingDates().forEach(function(p){ if(p<d) sendToMac(p,csvFor(p),true); });
+  if(!isWeekday(n) || n.getHours()<16) return;
   try{ if(localStorage.getItem(SENT_KEY)===d) return; }catch(e){ return; }
   if(!pending().some(function(e){ return e.d===d; })) return;
   sendToMac(d,csvFor(d),true);
