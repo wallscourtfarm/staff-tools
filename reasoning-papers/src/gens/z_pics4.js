@@ -71,6 +71,7 @@
 
   /* ---------- map with compass points and a scale ---------- */
   const PLACES = ['School', 'Park', 'Shop', 'Farm', 'Church', 'Pond', 'Library', 'Café', 'Castle', 'Bridge'];
+  // squared map with places and compass: {cols, rows, cell, places, scale, path, ansPath (path drawn on the mark scheme)}
   function mapSvg(o, A) {
     const c = o.cell || 9, cols = o.cols, rows = o.rows, W = cols * c, H = rows * c, ox = 4, oy = 4;
     let s = `<rect x="${ox}" y="${oy}" width="${W}" height="${H}" class="mapbg"/>`;
@@ -171,6 +172,7 @@
     { name: 'triangles', f: n => 2 * n + 1, rule: ['2', '1'], unit: 'matchsticks' },
     { name: 'border', f: n => 2 * n + 6, rule: ['2', '6'], unit: 'grey tiles' },
   ];
+  // matchstick or tile pattern p ({name: squares, triangles, border...} from PATTERNS) at step n
   function patternSvg(p, n) {
     const s0 = 7; let s = '', W, H;
     if (p.name === 'squares') {
@@ -230,6 +232,7 @@
     if (kind === 'melon') return `<ellipse cx="${r2(x)}" cy="${r2(y - 4.5)}" rx="6" ry="4.5" class="fruit2"/>`;
     return poly([[x - 8, y], [x + 8, y], [x + 6, y - 8], [x - 6, y - 8]], 'bx') + txt(x, y - 2.4, label, { size: 3.2, bold: true });
   }
+  // balance scale with labelled weights in each pan: left/right are lists of labels
   function balance(left, right) {
     const W = 120, cy = 30;
     let s = poly([[W / 2, cy], [W / 2 - 7, cy + 18], [W / 2 + 7, cy + 18]], 'shape') + line(10, cy, W - 10, cy, 'beam');
@@ -298,6 +301,7 @@
 
   /* ---------- dice ---------- */
   const PIPS = { 1: [[.5, .5]], 2: [[.25, .25], [.75, .75]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.25, .25], [.75, .25], [.25, .75], [.75, .75]], 5: [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], 6: [[.25, .22], [.75, .22], [.25, .5], [.75, .5], [.25, .78], [.75, .78]] };
+  // 3D dice showing three faces (pip counts top, left, right); arrow shows a roll direction
   function dice(top, left, right, arrow) {
     const s0 = 22, c = Math.cos(Math.PI / 6) * s0, h = s0 / 2;
     const P = (x, y, z) => [40 + (x - y) * c, 14 + (x + y) * h - z * s0 + s0];
@@ -339,4 +343,7 @@
       };
     },
   });
+  // shared figures (figures/ renderer and other tools): register this file's picture helpers
+  RP.FIG = RP.FIG || {};
+  Object.assign(RP.FIG, { numTri, mapSvg, viewGrid, patternSvg, balance, strips, dice });
 })();

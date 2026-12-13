@@ -63,6 +63,7 @@
 
   /* ======================= place value chart ======================= */
   const dotsIn = (n, cls) => { let s = ''; for (let i = 0; i < n; i++) { const r = Math.floor(i / 3), c = i % 3; s += `<circle cx="${3.5 + c * 5}" cy="${3.5 + r * 5}" r="1.9" class="${cls || 'pvdot'}"/>`; } return `<svg viewBox="0 0 18 18" style="width:18mm;height:18mm">${s}</svg>`; };
+  // place value chart: heads ["Th","H","T","O"], cells (HTML per column, e.g. dots or digits)
   function pvChart(heads, cells) {
     return `<table class="qt pvc"><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr><tr>${cells.map(c => `<td>${c}</td>`).join('')}</tr></table>`;
   }
@@ -101,6 +102,7 @@
   });
 
   /* ======================= base-10 blocks and counters ======================= */
+  // base-10 blocks: h hundreds, t tens, o ones
   function blocks(h, t, o) {
     const u = 1.9; let s = '', x = 2;
     for (let i = 0; i < h; i++) { s += `<rect x="${r2(x)}" y="2" width="${u * 10}" height="${u * 10}" class="b10"/>`; for (let k = 1; k < 10; k++) s += line(x + k * u, 2, x + k * u, 2 + 10 * u, 'b10l') + line(x, 2 + k * u, x + 10 * u, 2 + k * u, 'b10l'); x += 10 * u + 3; }
@@ -134,6 +136,7 @@
       };
     },
   });
+  // place value counters: list of [value, count], e.g. [[100,3],[10,4],[1,7]]
   function counters(list) {   // list of [value, count]
     let s = '', x = 2; const r = 4.3;
     for (const [v, c] of list) {
@@ -158,6 +161,7 @@
 
   /* ======================= Gattegno chart ======================= */
   const GROWS = [1000, 100, 10, 1, 0.1, 0.01];
+  // Gattegno chart: rows (place values, e.g. [100,10,1]), rings ["k@row"] circled, ansRings circled on the mark scheme
   function gattegno(rows, rings, ansRings, A) {
     const fmt = v => F.n(+v.toFixed(2));
     return `<table class="qt gat">${rows.map(r => `<tr>${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => { const v = +(k * r).toFixed(2), key = k + '@' + r; const cls = rings.includes(key) ? 'ring' : (A.show && ansRings.includes(key) ? 'ringA' : ''); return `<td class="${cls}">${fmt(v)}</td>`; }).join('')}</tr>`).join('')}</table>`;
@@ -302,6 +306,7 @@
       };
     },
   });
+  // bead string of n beads, colours change every colourEvery; cover [a,b] hides beads a to b under a cloth
   function beads(n, cover, colourEvery = 5) {
     const r = 3.2, gapX = 7; let s = line(2, 8, 4 + n * gapX + 2, 8, 'thin');
     for (let i = 0; i < n; i++) s += `<circle cx="${r2(6 + i * gapX)}" cy="8" r="${r}" class="${Math.floor(i / colourEvery) % 2 ? 'bead2' : 'bead1'}"/>`;
@@ -319,6 +324,7 @@
       };
     },
   });
+  // rekenrek (two rows of 10 beads): top and bottom = beads pushed left
   function rekenrek(top, bottom) {
     const r = 2.6, gx = 6, W = 2 * 10 * gx + 30; let s = '';
     [top, bottom].forEach((k, row) => {
@@ -341,4 +347,7 @@
       };
     },
   });
+  // shared figures (figures/ renderer and other tools): register this file's picture helpers
+  RP.FIG = RP.FIG || {};
+  Object.assign(RP.FIG, { bars, pvChart, blocks, counters, gattegno, grid, beads, rekenrek });
 })();

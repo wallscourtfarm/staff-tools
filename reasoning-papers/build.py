@@ -35,3 +35,20 @@ js = "\n".join(js).replace("</script", "<\\/script")
 page = (SRC / "template.html").read_text().replace("/*CSS*/", (SRC / "app.css").read_text()).replace("/*JS*/", js)
 (HERE / "index.html").write_text(page)
 print("index.html", len(page), "bytes, version", VERSION)
+
+# Shared figures bundle (13.12.26): the drawing kit, every generator and the figure CSS in one browser
+# script, so other tools (PPTX/LP builders through figures/render.js, web tools through a <script> tag)
+# draw exactly the same pictures. Source of truth stays src/; never edit the bundle by hand.
+FIG = HERE.parent / "figures"
+FIG.mkdir(exist_ok=True)
+css = (SRC / "app.css").read_text()
+root = css[:css.index("}") + 1].replace(":root", ".wfa-fig, :root")   # colour variables (and Nunito) for the figures
+paper = css[css.index("/* ---------- the paper"):]
+fig_css = root + "\n" + "\n".join(l for l in paper.splitlines() if not re.match(r"\s*\.(page|measure)\b", l))
+bundle = [f"/* WFA shared maths figures {VERSION}. Built by reasoning-papers/build.py from reasoning-papers/src. Do not edit. */",
+          (SRC / "engine.js").read_text(), (SRC / "draw.js").read_text()]
+bundle += [pathlib.Path(f).read_text() for f in sorted(glob.glob(str(SRC / "gens" / "*.js")))]
+bundle.append(f"RP.VERSION = '{VERSION}';\nRP.FIG_CSS = {json.dumps(fig_css)};\n"
+              "if (typeof document !== 'undefined' && !document.getElementById('wfa-fig-css')) { const st = document.createElement('style'); st.id = 'wfa-fig-css'; st.textContent = RP.FIG_CSS; document.head.appendChild(st); }")
+(FIG / "wfa-figures.js").write_text("\n".join(bundle))
+print("figures/wfa-figures.js", sum(len(b) for b in bundle), "bytes")

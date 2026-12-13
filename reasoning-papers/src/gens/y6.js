@@ -2113,6 +2113,7 @@
   const NOT_NETS = [[[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [2, 1]], [[0, 1], [1, 1], [2, 1], [3, 1], [0, 0], [1, 0]],
     [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [1, 2]], [[0, 1], [1, 1], [2, 1], [1, 0], [1, 2], [1, 3], [0, 0]].slice(0, 6), [[0, 0], [1, 0], [1, 1], [2, 1], [2, 0], [3, 1]],
     [[0, 1], [1, 1], [2, 1], [3, 1], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2], [2, 3]].map(c => c)].filter(c => c.length === 6 && !foldsToCube(c));
+  // squares on a grid (nets, polyominoes): cells [[col,row], ...]
   const cellFig = cells => {
     const c = 8, mx = Math.max(...cells.map(p => p[0])), my = Math.max(...cells.map(p => p[1]));
     return D.svg((mx + 1) * c + 4, (my + 1) * c + 4, cells.map(p => D.box(2 + p[0] * c, 2 + p[1] * c, c, c, 'bx')).join(''));
@@ -2174,6 +2175,7 @@
       };
     },
   });
+  // two crossing straight lines: angle a between them, rot = turn of the first line, labs = angle labels
   function crossFig(a, rot, labs) {
     const c = 27, L = 24;
     let s = '';
@@ -2678,4 +2680,7 @@
     },
   });
 
+  // shared figures (figures/ renderer and other tools): register this file's picture helpers
+  RP.FIG = RP.FIG || {};
+  Object.assign(RP.FIG, { grid4, heightFig, cuboidFig, netFig, cellFig, crossFig });
 })();

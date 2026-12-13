@@ -300,6 +300,17 @@ RP.D = (function () {
       const dx = (b[0] - a[0]), dy = (b[1] - a[1]), L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
       for (let j = 0; j < k; j++) { const off = (j - (k - 1) / 2) * 1.4; s += line(mx + ux * off - uy * 1.6, my + uy * off + ux * 1.6, mx + ux * off + uy * 1.6, my + uy * off - ux * 1.6); }
     });
+    // parallel: [count per side], e.g. [1,0,1,0]: one arrow on sides 0 and 2; [2,1,2,1] for a parallelogram
+    (o.parallel || []).forEach((k, i) => {
+      if (!k) return;
+      const a = P[i], b = P[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      let ux = b[0] - a[0], uy = b[1] - a[1]; const L = Math.hypot(ux, uy); ux /= L; uy /= L;
+      if (ux < -1e-6 || (Math.abs(ux) < 1e-6 && uy < 0)) { ux = -ux; uy = -uy; }   // every arrow points right (or down)
+      for (let j = 0; j < k; j++) {
+        const off = (j - (k - 1) / 2) * 1.8 + 0.9, tx = mx + ux * off, ty = my + uy * off;
+        s += pline([[tx - ux * 1.8 - uy * 1.3, ty - uy * 1.8 + ux * 1.3], [tx, ty], [tx - ux * 1.8 + uy * 1.3, ty - uy * 1.8 - ux * 1.3]], 'thin');
+      }
+    });
     (o.right || []).forEach(i => {
       const v = P[i], a = P[(i + n - 1) % n], b = P[(i + 1) % n], k = 3;
       const ua = [(a[0] - v[0]) / Math.hypot(a[0] - v[0], a[1] - v[1]), (a[1] - v[1]) / Math.hypot(a[0] - v[0], a[1] - v[1])];
@@ -639,6 +650,7 @@ RP.D = (function () {
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const daysIn = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const dow = (y, m, d) => (new Date(Date.UTC(y, m, d)).getUTCDay() + 6) % 7;   // 0 = Monday
+  // month calendar: {year, month (0-11), ring:[days to circle], title}
   function calendar(o) {
     const n = daysIn(o.year, o.month), first = dow(o.year, o.month, 1);
     let s = `<table class="cal"><caption>${MONTHS[o.month]} ${o.year}</caption><tr>${DAYS.map(d => `<th>${d.slice(0, 3)}</th>`).join('')}</tr><tr>`;
@@ -706,10 +718,137 @@ RP.D = (function () {
     return svg(2 * cx, cy + r + 8, s);
   }
 
+  /* ===== Added 13.12.26 (shared figures): tape diagrams, 3-set Venn, similar shapes, box of unit cubes ===== */
+
+  /* Tape diagram (bar model) with one or more bars.
+   * o = { rows: [ {label, parts:[{w=1, text, shade}]} | {label, n, each, text, shade} ],
+   *       width=130 (or unit = mm per w), braces:[{row=0, from=0, to=last, side:'above'|'below'|'right', text}] }
+   * text: number, string, '?' or {a: value} (shown in red only on the mark scheme).
+   * shade: 'grey' | 'dark' | 'hatch' | 'dots' | 'blue' | 'yellow' | 'green' | 'pink'.
+   * A right brace spans rows `from` to `to` (row indexes). */
+  function tape(o, A) {
+    const show = A && A.show;
+    const rows = o.rows.map(r => r.parts ? r : { label: r.label, parts: Array.from({ length: r.n }, (_, i) => ({ w: 1, text: r.each !== undefined ? r.each : (i === 0 ? r.text : ''), shade: r.shade })) });
+    const plain = v => String(v === undefined ? '' : (v && typeof v === 'object' ? F.n(v.a) : v)).replace(/<[^>]*>/g, '');
+    const labW = rows.some(r => r.label) ? Math.max(...rows.map(r => plain(r.label).length)) * 2.1 + 3 : 0;
+    const totals = rows.map(r => r.parts.reduce((a, p) => a + (p.w || 1), 0)), maxT = Math.max(...totals);
+    const br = o.braces || [];
+    const textR = br.filter(b => b.side === 'right').reduce((m, b) => Math.max(m, plain(b.text).length * 2.2 + 8), 0);
+    const W = o.width || 130, x0 = labW + 2, unit = o.unit || (W - x0 - 2 - textR) / maxT;
+    const H = 10, gap = 4, braceH = 8;
+    const above = new Set(br.filter(b => !b.side || b.side === 'above').map(b => b.row || 0));
+    const below = new Set(br.filter(b => b.side === 'below').map(b => b.row || 0));
+    const lab = v => (v && typeof v === 'object' && 'a' in v) ? (show ? `<tspan class="ans" font-weight="bold">${F.n(v.a)}</tspan>` : '') : (typeof v === 'number' ? F.n(v) : (v === undefined ? '' : v));
+    const FILL = { grey: '#d9d9d9', dark: '#9a9a9a', blue: '#bfe3f5', yellow: '#fff1a8', green: '#c9ecc4', pink: '#f9d0dc' };
+    const uid = 'tp';   // fixed ids: repeated copies on one page define identical patterns
+    let s = `<defs><pattern id="${uid}h" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="2" stroke="#000" stroke-width=".35"/></pattern>` +
+      `<pattern id="${uid}d" width="2" height="2" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".35" fill="#000"/></pattern></defs>`;
+    let y = 2; const rowY = [];
+    const hbrace = (xa, xb, yb, dir, text) => {   // dir -1: brace above the bar, point up; 1: below, point down
+      const m = (xa + xb) / 2, d = 3 * dir, e = Math.min(3, (xb - xa) / 4);
+      s += `<path d="M${r2(xa)},${r2(yb)} q0,${r2(d / 2)} ${r2(e)},${r2(d / 2)} L${r2(m - 1.5)},${r2(yb + d / 2)} q1.5,0 1.5,${r2(d / 2)} q0,${r2(-d / 2)} 1.5,${r2(-d / 2)} L${r2(xb - e)},${r2(yb + d / 2)} q${r2(e)},0 ${r2(e)},${r2(-d / 2)}" class="thin"/>`;
+      if (text !== undefined && text !== '') s += txt(m, dir < 0 ? yb + d - 1.2 : yb + d + 4, lab(text), { size: 3.8 });
+    };
+    rows.forEach((r, ri) => {
+      if (above.has(ri)) y += braceH;
+      rowY[ri] = y;
+      if (r.label) s += txt(labW, y + H / 2 + 1.3, r.label, { size: 3.6, anchor: 'end', bold: true });
+      let x = x0;
+      r.parts.forEach(p => {
+        const w = (p.w || 1) * unit, sh = p.shade || r.shade;
+        const fill = sh === 'hatch' ? `url(#${uid}h)` : sh === 'dots' ? `url(#${uid}d)` : (FILL[sh] || '#fff');
+        s += `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${H}" style="fill:${fill};stroke:#000;stroke-width:.4"/>`;
+        if (p.text !== undefined && p.text !== '') s += txt(x + w / 2, y + H / 2 + 1.4, lab(p.text), { size: 4 });
+        x += w;
+      });
+      y += H + gap;
+      if (below.has(ri)) y += braceH;
+    });
+    br.forEach(b => {
+      if (b.side === 'right') {
+        const ya = rowY[b.from || 0], yb = rowY[b.to === undefined ? rows.length - 1 : b.to] + H, xr = x0 + maxT * unit + 1.5, m = (ya + yb) / 2;
+        s += `<path d="M${r2(xr)},${r2(ya)} q2,0 2,2 L${r2(xr + 2)},${r2(m - 1.5)} q0,1.5 1.5,1.5 q-1.5,0 -1.5,1.5 L${r2(xr + 2)},${r2(yb - 2)} q0,2 -2,2" class="thin"/>`;
+        if (b.text !== undefined) s += txt(xr + 5, m + 1.4, lab(b.text), { size: 3.8, anchor: 'start' });
+        return;
+      }
+      const ri = b.row || 0, r = rows[ri], from = b.from || 0, to = b.to === undefined ? r.parts.length - 1 : b.to;
+      const xs = r.parts.reduce((acc, p) => { acc.push(acc[acc.length - 1] + (p.w || 1) * unit); return acc; }, [x0]);
+      if (b.side === 'below') hbrace(xs[from], xs[to + 1], rowY[ri] + H + 1, 1, b.text);
+      else hbrace(xs[from], xs[to + 1], rowY[ri] - 1, -1, b.text);
+    });
+    return svg(x0 + maxT * unit + textR + 2, y - gap + 2, s);
+  }
+
+  /* Venn diagram with three sets. o = {labels:[A,B,C], a, b, c, ab, ac, bc, abc, none: arrays of items, ans:true (items shown only on the scheme)} */
+  function venn3(o, A) {
+    const W = 140, H = 100, r = 26, C = [[56, 40], [84, 40], [70, 63]];
+    const show = !o.ans || (A && A.show), cls = o.ans ? 'ans' : '';
+    let s = `<rect x="1" y="1" width="${W - 2}" height="${H - 2}" class="vbox"/>`;
+    C.forEach(c => s += `<circle cx="${c[0]}" cy="${c[1]}" r="${r}" class="vc"/>`);
+    const L = o.labels || ['A', 'B', 'C'];
+    s += txt(26, 10, L[0], { size: 3.5, bold: true, anchor: 'start' }) + txt(114, 10, L[1], { size: 3.5, bold: true, anchor: 'end' }) + txt(70, 96, L[2], { size: 3.5, bold: true });
+    const at = { a: [44, 34], b: [96, 34], c: [70, 77], ab: [70, 27], ac: [55, 57], bc: [85, 57], abc: [70, 47] };
+    if (show) {
+      for (const k in at) {
+        const items = o[k] || [], n = items.length, sp = Math.min(5, 14 / Math.max(n, 1));
+        items.forEach((v, i) => s += txt(at[k][0], at[k][1] + (i - (n - 1) / 2) * sp + 1.4, v, { size: 3.6, cls }));
+      }
+      const corners = [[12, 92], [128, 92], [12, 20], [128, 20]];
+      (o.none || []).forEach((v, i) => s += txt(corners[i % 4][0], corners[i % 4][1] - Math.floor(i / 4) * 5, v, { size: 3.6, cls }));
+    }
+    return svg(W, H, s);
+  }
+
+  /* Two similar shapes side by side. o = {pts (first shape, mm, y down), k (scale factor), labels, labels2 (side labels
+   * for each shape), names:['A','B'], arrow:true ("× k" arrow between), ticks, right, parallel, angles, angles2} */
+  function similar(o) {
+    const k = o.k || 2;
+    const base = { ticks: o.ticks, right: o.right, parallel: o.parallel, pad: 8 };
+    const f1 = shape(Object.assign({}, base, { pts: o.pts, labels: o.labels, angles: o.angles }));
+    const f2 = shape(Object.assign({}, base, { pts: o.pts.map(p => [p[0] * k, p[1] * k]), labels: o.labels2, angles: o.angles2 || o.angles }));
+    const mid = o.arrow ? `<div class="fi">${svg(24, 14, line(3, 9, 19, 9) + poly([[21, 9], [18, 7.4], [18, 10.6]], 'fillk') + txt(12, 5.5, '× ' + F.n(k), { size: 3.8, bold: true }))}</div>` : '';
+    const nm = o.names || ['', ''];
+    return `<div class="figrow" style="gap:6mm"><div class="fi">${f1}<div class="cap">${nm[0]}</div></div>${mid}<div class="fi">${f2}<div class="cap">${nm[1]}</div></div></div>`;
+  }
+
+  /* Box of unit cubes for volume. o = {l, w, h, fill:'full'|'layer'|'edges'|'none'|[[x,y,z]...], s (cube edge mm, default 6),
+   * labels:true (l, w, h written beside the edges), unit:'cm'} */
+  function unitBox(o) {
+    const { l, w, h } = o, s = o.s || 6, c = Math.cos(Math.PI / 6) * s, hh = s / 2;
+    const f = o.fill || 'layer';
+    let list = [];
+    if (Array.isArray(f)) list = f;
+    else if (f !== 'none') for (let z = 0; z < h; z++) for (let y = 0; y < w; y++) for (let x = 0; x < l; x++)
+      if (f === 'full' || (f === 'layer' && z === 0) || (f === 'edges' && ((y === w - 1 && z === 0) || (x === l - 1 && z === 0) || (x === l - 1 && y === w - 1)))) list.push([x, y, z]);
+    const P = (x, y, z) => [(x - y) * c, (x + y) * hh - z * s];
+    const cs = [[0, 0, 0], [l, 0, 0], [0, w, 0], [l, w, 0], [0, 0, h], [l, 0, h], [0, w, h], [l, w, h]].map(p => P(...p));
+    const pad = o.labels ? 12 : 3, minx = Math.min(...cs.map(q => q[0])) - pad, miny = Math.min(...cs.map(q => q[1])) - pad;
+    const maxx = Math.max(...cs.map(q => q[0])) + pad, maxy = Math.max(...cs.map(q => q[1])) + pad;
+    const Q = (x, y, z) => { const q = P(x, y, z); return [q[0] - minx, q[1] - miny]; };
+    let out = '';
+    const E = (a, b, cls) => { const p = Q(...a), q = Q(...b); out += line(p[0], p[1], q[0], q[1], cls); };
+    // hidden back edges dashed, then the cubes, then the visible box edges on top
+    E([0, 0, 0], [l, 0, 0], 'thin dash'); E([0, 0, 0], [0, w, 0], 'thin dash'); E([0, 0, 0], [0, 0, h], 'thin dash');
+    const order = list.slice().sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]) || a[2] - b[2]);
+    for (const [x, y, z] of order) {
+      out += poly([Q(x, y, z + 1), Q(x + 1, y, z + 1), Q(x + 1, y + 1, z + 1), Q(x, y + 1, z + 1)], 'ctop');
+      out += poly([Q(x + 1, y, z), Q(x + 1, y + 1, z), Q(x + 1, y + 1, z + 1), Q(x + 1, y, z + 1)], 'cright');
+      out += poly([Q(x, y + 1, z), Q(x + 1, y + 1, z), Q(x + 1, y + 1, z + 1), Q(x, y + 1, z + 1)], 'cleft');
+    }
+    [[[l, 0, 0], [l, w, 0]], [[0, w, 0], [l, w, 0]], [[l, 0, 0], [l, 0, h]], [[0, w, 0], [0, w, h]], [[l, w, 0], [l, w, h]],
+     [[0, 0, h], [l, 0, h]], [[0, 0, h], [0, w, h]], [[l, 0, h], [l, w, h]], [[0, w, h], [l, w, h]]].forEach(([a, b]) => E(a, b, 'arm'));
+    if (o.labels) {
+      const u = o.unit ? ' ' + o.unit : '';
+      const pl = Q(l / 2, w, 0), pw = Q(l, w / 2, 0), ph = Q(l, 0, h / 2);
+      out += txt(pl[0] - 4, pl[1] + 5, F.n(l) + u, { size: 3.6 }) + txt(pw[0] + 4, pw[1] + 5, F.n(w) + u, { size: 3.6 }) + txt(ph[0] + 2.5, ph[1] + 1.3, F.n(h) + u, { size: 3.6, anchor: 'start' });
+    }
+    return svg(maxx - minx, maxy - miny, out);
+  }
+
   function row(items, gap = 8) {
     return `<div class="figrow" style="gap:${gap}mm">` + items.map(it => typeof it === 'string' ? `<div class="fi">${it}</div>` : `<div class="fi">${it.fig}<div class="cap">${it.cap || ''}</div></div>`).join('') + `</div>`;
   }
 
-  return { svg, txt, line, poly, pline, box, numberLine, scale, grid, clock, barChart, lineGraph, pictogram, pie, fractionBar, fractionCircle, rectParts, shape, regular, angle, array, groups, partWhole, barModel, coins, ruler, solid, row, r2, convGraph, sym, cubes, protractor, priceList, receipt, digital, calendar, venn, carroll, dial, MONTHS, DAYS, daysIn, dow };
+  return { svg, txt, line, poly, pline, box, numberLine, scale, grid, clock, barChart, lineGraph, pictogram, pie, fractionBar, fractionCircle, rectParts, shape, regular, angle, array, groups, partWhole, barModel, coins, ruler, solid, row, r2, convGraph, sym, cubes, protractor, priceList, receipt, digital, calendar, venn, carroll, dial, tape, venn3, similar, unitBox, MONTHS, DAYS, daysIn, dow };
 })();
 if (typeof module !== 'undefined') module.exports = RP;
