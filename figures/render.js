@@ -105,7 +105,7 @@ async function main() {
   for (const j of jobs) {
     if ((j.s.format || 'png') === 'svg') {
       const sv = !j.s.question && svgStandalone(RP, j.html);
-      if (!sv) throw new Error(j.name + ': this figure is HTML, not pure SVG; render it as png');
+      if (!sv) { console.log(JSON.stringify({ name: j.name, error: 'this figure is HTML, not pure SVG; render it as png' })); process.exitCode = 2; continue; }
       const file = path.join(outDir, j.name + '.svg');
       fs.writeFileSync(file, sv.svg);
       results.push({ name: j.name, file, widthMM: sv.w, heightMM: sv.h, ...j.extra });

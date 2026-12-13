@@ -101,13 +101,20 @@ const sizes = {};
 for (const l of out.split('\n')) if (l.startsWith('{')) { const r = JSON.parse(l); if (r.error) console.log('gallery: ' + r.name + ': ' + r.error); else sizes[r.name] = r; }
 for (const c of cat) { const r = sizes[c.call.replace('.', '_')]; if (r) { c.image = 'gallery/' + path.basename(r.file); c.sizeMM = [r.widthMM, r.heightMM]; } }
 
+// which figures also work as standalone SVG (no browser: claude.ai sandbox route)
+let svgOut = ''; const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'wfa-svg-'));
+try { svgOut = execFileSync('node', [path.join(HERE, 'render.js'), '-', '--out', tmp], { input: JSON.stringify(specs.map(s => ({ ...s, format: 'svg' }))), maxBuffer: 1 << 26 }).toString(); } catch (e) { svgOut = e.stdout.toString(); }
+const svgOK = new Set(svgOut.split('\n').filter(l => l.startsWith('{')).map(l => JSON.parse(l)).filter(r => !r.error).map(r => r.name));
+for (const c of cat) c.svg = svgOK.has(c.call.replace('.', '_'));
+fs.rmSync(tmp, { recursive: true, force: true });
+
 fs.writeFileSync(path.join(HERE, 'catalogue.json'), JSON.stringify({ version: RP.VERSION || '', built: new Date().toISOString().slice(0, 10), questions: RP.gens.length, figures: cat }, null, 1));
 
 // ---- CATALOGUE.md ----
 let md = `# WFA maths figures: catalogue\n\nBuilt by \`node figures/make_catalogue.js\` on ${new Date().toISOString().slice(0, 10)}. ${cat.length} figures, ${RP.gens.length} question generators.\n` +
   `Each entry: what it draws, its options, how many Reasoning Papers questions use it, and a working example (the arguments that drew the gallery picture).\n` +
   `Render with \`figures/render.js\` or \`wfa_figures.py\` (see README.md). Any question id below also renders as a whole question.\n\n`;
-md += '| Figure | Questions using it | Picture |\n|---|---|---|\n' + cat.map(c => `| [${c.call}](#${c.call.toLowerCase().replace(/\./g, '')}) | ${c.generators} | ${c.image ? `![](${c.image})`.replace(/\)$/, ')') : ''} |`).join('\n').replace(/!\[\]\(([^)]+)\)/g, '<img src="$1" height="60">') + '\n\n';
+md += '| Figure | Questions using it | Works as SVG (no browser) | Picture |\n|---|---|---|---|\n' + cat.map(c => `| [${c.call}](#${c.call.toLowerCase().replace(/\./g, '')}) | ${c.generators} | ${c.svg ? 'yes' : 'no, PNG only'} | ${c.image ? `![](${c.image})`.replace(/\)$/, ')') : ''} |`).join('\n').replace(/!\[\]\(([^)]+)\)/g, '<img src="$1" height="60">') + '\n\n';
 for (const c of cat) {
   md += `## ${c.call}\n\n`;
   if (c.doc) md += c.doc + '\n\n';

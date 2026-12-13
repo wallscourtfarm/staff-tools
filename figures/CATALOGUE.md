@@ -4,63 +4,63 @@ Built by `node figures/make_catalogue.js` on 2026-12-13. 55 figures, 1070 questi
 Each entry: what it draws, its options, how many Reasoning Papers questions use it, and a working example (the arguments that drew the gallery picture).
 Render with `figures/render.js` or `wfa_figures.py` (see README.md). Any question id below also renders as a whole question.
 
-| Figure | Questions using it | Picture |
-|---|---|---|
-| [D.numberLine](#dnumberline) | 39 | <img src="gallery/D_numberLine.png" height="60"> |
-| [D.scale](#dscale) | 9 | <img src="gallery/D_scale.png" height="60"> |
-| [D.grid](#dgrid) | 43 | <img src="gallery/D_grid.png" height="60"> |
-| [D.clock](#dclock) | 16 | <img src="gallery/D_clock.png" height="60"> |
-| [D.barChart](#dbarchart) | 14 | <img src="gallery/D_barChart.png" height="60"> |
-| [D.lineGraph](#dlinegraph) | 9 | <img src="gallery/D_lineGraph.png" height="60"> |
-| [D.pictogram](#dpictogram) | 3 | <img src="gallery/D_pictogram.png" height="60"> |
-| [D.pie](#dpie) | 2 | <img src="gallery/D_pie.png" height="60"> |
-| [D.fractionBar](#dfractionbar) | 8 | <img src="gallery/D_fractionBar.png" height="60"> |
-| [D.fractionCircle](#dfractioncircle) | 7 | <img src="gallery/D_fractionCircle.png" height="60"> |
-| [D.rectParts](#drectparts) | 6 | <img src="gallery/D_rectParts.png" height="60"> |
-| [D.shape](#dshape) | 37 | <img src="gallery/D_shape.png" height="60"> |
-| [D.angle](#dangle) | 9 | <img src="gallery/D_angle.png" height="60"> |
-| [D.array](#darray) | 4 | <img src="gallery/D_array.png" height="60"> |
-| [D.groups](#dgroups) | 4 | <img src="gallery/D_groups.png" height="60"> |
-| [D.partWhole](#dpartwhole) | 3 | <img src="gallery/D_partWhole.png" height="60"> |
-| [D.barModel](#dbarmodel) | 3 | <img src="gallery/D_barModel.png" height="60"> |
-| [D.coins](#dcoins) | 7 | <img src="gallery/D_coins.png" height="60"> |
-| [D.ruler](#druler) | 4 | <img src="gallery/D_ruler.png" height="60"> |
-| [D.solid](#dsolid) | 11 | <img src="gallery/D_solid.png" height="60"> |
-| [D.convGraph](#dconvgraph) | 2 | <img src="gallery/D_convGraph.png" height="60"> |
-| [D.cubes](#dcubes) | 5 | <img src="gallery/D_cubes.png" height="60"> |
-| [D.protractor](#dprotractor) | 2 | <img src="gallery/D_protractor.png" height="60"> |
-| [D.priceList](#dpricelist) | 2 | <img src="gallery/D_priceList.png" height="60"> |
-| [D.receipt](#dreceipt) | 2 | <img src="gallery/D_receipt.png" height="60"> |
-| [D.digital](#ddigital) | 4 | <img src="gallery/D_digital.png" height="60"> |
-| [D.calendar](#dcalendar) | 3 | <img src="gallery/D_calendar.png" height="60"> |
-| [D.venn](#dvenn) | 4 | <img src="gallery/D_venn.png" height="60"> |
-| [D.carroll](#dcarroll) | 3 | <img src="gallery/D_carroll.png" height="60"> |
-| [D.dial](#ddial) | 5 | <img src="gallery/D_dial.png" height="60"> |
-| [D.tape](#dtape) | 0 | <img src="gallery/D_tape.png" height="60"> |
-| [D.venn3](#dvenn3) | 0 | <img src="gallery/D_venn3.png" height="60"> |
-| [D.similar](#dsimilar) | 0 | <img src="gallery/D_similar.png" height="60"> |
-| [D.unitBox](#dunitbox) | 0 | <img src="gallery/D_unitBox.png" height="60"> |
-| [FIG.grid4](#figgrid4) | 4 | <img src="gallery/FIG_grid4.png" height="60"> |
-| [FIG.heightFig](#figheightfig) | 2 | <img src="gallery/FIG_heightFig.png" height="60"> |
-| [FIG.cuboidFig](#figcuboidfig) | 2 | <img src="gallery/FIG_cuboidFig.png" height="60"> |
-| [FIG.netFig](#fignetfig) | 1 | <img src="gallery/FIG_netFig.png" height="60"> |
-| [FIG.cellFig](#figcellfig) | 1 | <img src="gallery/FIG_cellFig.png" height="60"> |
-| [FIG.crossFig](#figcrossfig) | 1 | <img src="gallery/FIG_crossFig.png" height="60"> |
-| [FIG.numTri](#fignumtri) | 1 | <img src="gallery/FIG_numTri.png" height="60"> |
-| [FIG.mapSvg](#figmapsvg) | 2 | <img src="gallery/FIG_mapSvg.png" height="60"> |
-| [FIG.viewGrid](#figviewgrid) | 1 | <img src="gallery/FIG_viewGrid.png" height="60"> |
-| [FIG.patternSvg](#figpatternsvg) | 2 | <img src="gallery/FIG_patternSvg.png" height="60"> |
-| [FIG.balance](#figbalance) | 2 | <img src="gallery/FIG_balance.png" height="60"> |
-| [FIG.strips](#figstrips) | 1 | <img src="gallery/FIG_strips.png" height="60"> |
-| [FIG.dice](#figdice) | 2 | <img src="gallery/FIG_dice.png" height="60"> |
-| [FIG.bars](#figbars) | 2 | <img src="gallery/FIG_bars.png" height="60"> |
-| [FIG.pvChart](#figpvchart) | 1 | <img src="gallery/FIG_pvChart.png" height="60"> |
-| [FIG.blocks](#figblocks) | 2 | <img src="gallery/FIG_blocks.png" height="60"> |
-| [FIG.counters](#figcounters) | 1 | <img src="gallery/FIG_counters.png" height="60"> |
-| [FIG.gattegno](#figgattegno) | 2 | <img src="gallery/FIG_gattegno.png" height="60"> |
-| [FIG.grid](#figgrid) | 2 | <img src="gallery/FIG_grid.png" height="60"> |
-| [FIG.beads](#figbeads) | 1 | <img src="gallery/FIG_beads.png" height="60"> |
-| [FIG.rekenrek](#figrekenrek) | 1 | <img src="gallery/FIG_rekenrek.png" height="60"> |
+| Figure | Questions using it | Works as SVG (no browser) | Picture |
+|---|---|---|---|
+| [D.numberLine](#dnumberline) | 39 | yes | <img src="gallery/D_numberLine.png" height="60"> |
+| [D.scale](#dscale) | 9 | yes | <img src="gallery/D_scale.png" height="60"> |
+| [D.grid](#dgrid) | 43 | yes | <img src="gallery/D_grid.png" height="60"> |
+| [D.clock](#dclock) | 16 | yes | <img src="gallery/D_clock.png" height="60"> |
+| [D.barChart](#dbarchart) | 14 | yes | <img src="gallery/D_barChart.png" height="60"> |
+| [D.lineGraph](#dlinegraph) | 9 | yes | <img src="gallery/D_lineGraph.png" height="60"> |
+| [D.pictogram](#dpictogram) | 3 | no, PNG only | <img src="gallery/D_pictogram.png" height="60"> |
+| [D.pie](#dpie) | 2 | yes | <img src="gallery/D_pie.png" height="60"> |
+| [D.fractionBar](#dfractionbar) | 8 | yes | <img src="gallery/D_fractionBar.png" height="60"> |
+| [D.fractionCircle](#dfractioncircle) | 7 | yes | <img src="gallery/D_fractionCircle.png" height="60"> |
+| [D.rectParts](#drectparts) | 6 | yes | <img src="gallery/D_rectParts.png" height="60"> |
+| [D.shape](#dshape) | 37 | yes | <img src="gallery/D_shape.png" height="60"> |
+| [D.angle](#dangle) | 9 | yes | <img src="gallery/D_angle.png" height="60"> |
+| [D.array](#darray) | 4 | yes | <img src="gallery/D_array.png" height="60"> |
+| [D.groups](#dgroups) | 4 | yes | <img src="gallery/D_groups.png" height="60"> |
+| [D.partWhole](#dpartwhole) | 3 | yes | <img src="gallery/D_partWhole.png" height="60"> |
+| [D.barModel](#dbarmodel) | 3 | yes | <img src="gallery/D_barModel.png" height="60"> |
+| [D.coins](#dcoins) | 7 | yes | <img src="gallery/D_coins.png" height="60"> |
+| [D.ruler](#druler) | 4 | yes | <img src="gallery/D_ruler.png" height="60"> |
+| [D.solid](#dsolid) | 11 | yes | <img src="gallery/D_solid.png" height="60"> |
+| [D.convGraph](#dconvgraph) | 2 | yes | <img src="gallery/D_convGraph.png" height="60"> |
+| [D.cubes](#dcubes) | 5 | yes | <img src="gallery/D_cubes.png" height="60"> |
+| [D.protractor](#dprotractor) | 2 | yes | <img src="gallery/D_protractor.png" height="60"> |
+| [D.priceList](#dpricelist) | 2 | no, PNG only | <img src="gallery/D_priceList.png" height="60"> |
+| [D.receipt](#dreceipt) | 2 | no, PNG only | <img src="gallery/D_receipt.png" height="60"> |
+| [D.digital](#ddigital) | 4 | yes | <img src="gallery/D_digital.png" height="60"> |
+| [D.calendar](#dcalendar) | 3 | no, PNG only | <img src="gallery/D_calendar.png" height="60"> |
+| [D.venn](#dvenn) | 4 | yes | <img src="gallery/D_venn.png" height="60"> |
+| [D.carroll](#dcarroll) | 3 | no, PNG only | <img src="gallery/D_carroll.png" height="60"> |
+| [D.dial](#ddial) | 5 | yes | <img src="gallery/D_dial.png" height="60"> |
+| [D.tape](#dtape) | 0 | yes | <img src="gallery/D_tape.png" height="60"> |
+| [D.venn3](#dvenn3) | 0 | yes | <img src="gallery/D_venn3.png" height="60"> |
+| [D.similar](#dsimilar) | 0 | no, PNG only | <img src="gallery/D_similar.png" height="60"> |
+| [D.unitBox](#dunitbox) | 0 | yes | <img src="gallery/D_unitBox.png" height="60"> |
+| [FIG.grid4](#figgrid4) | 4 | yes | <img src="gallery/FIG_grid4.png" height="60"> |
+| [FIG.heightFig](#figheightfig) | 2 | yes | <img src="gallery/FIG_heightFig.png" height="60"> |
+| [FIG.cuboidFig](#figcuboidfig) | 2 | yes | <img src="gallery/FIG_cuboidFig.png" height="60"> |
+| [FIG.netFig](#fignetfig) | 1 | yes | <img src="gallery/FIG_netFig.png" height="60"> |
+| [FIG.cellFig](#figcellfig) | 1 | yes | <img src="gallery/FIG_cellFig.png" height="60"> |
+| [FIG.crossFig](#figcrossfig) | 1 | yes | <img src="gallery/FIG_crossFig.png" height="60"> |
+| [FIG.numTri](#fignumtri) | 1 | yes | <img src="gallery/FIG_numTri.png" height="60"> |
+| [FIG.mapSvg](#figmapsvg) | 2 | yes | <img src="gallery/FIG_mapSvg.png" height="60"> |
+| [FIG.viewGrid](#figviewgrid) | 1 | yes | <img src="gallery/FIG_viewGrid.png" height="60"> |
+| [FIG.patternSvg](#figpatternsvg) | 2 | yes | <img src="gallery/FIG_patternSvg.png" height="60"> |
+| [FIG.balance](#figbalance) | 2 | yes | <img src="gallery/FIG_balance.png" height="60"> |
+| [FIG.strips](#figstrips) | 1 | yes | <img src="gallery/FIG_strips.png" height="60"> |
+| [FIG.dice](#figdice) | 2 | yes | <img src="gallery/FIG_dice.png" height="60"> |
+| [FIG.bars](#figbars) | 2 | yes | <img src="gallery/FIG_bars.png" height="60"> |
+| [FIG.pvChart](#figpvchart) | 1 | no, PNG only | <img src="gallery/FIG_pvChart.png" height="60"> |
+| [FIG.blocks](#figblocks) | 2 | yes | <img src="gallery/FIG_blocks.png" height="60"> |
+| [FIG.counters](#figcounters) | 1 | yes | <img src="gallery/FIG_counters.png" height="60"> |
+| [FIG.gattegno](#figgattegno) | 2 | no, PNG only | <img src="gallery/FIG_gattegno.png" height="60"> |
+| [FIG.grid](#figgrid) | 2 | no, PNG only | <img src="gallery/FIG_grid.png" height="60"> |
+| [FIG.beads](#figbeads) | 1 | yes | <img src="gallery/FIG_beads.png" height="60"> |
+| [FIG.rekenrek](#figrekenrek) | 1 | yes | <img src="gallery/FIG_rekenrek.png" height="60"> |
 
 ## D.numberLine
 
