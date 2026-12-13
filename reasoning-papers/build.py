@@ -48,7 +48,7 @@ fig_css = root + "\n" + "\n".join(l for l in paper.splitlines() if not re.match(
 bundle = [f"/* WFA shared maths figures {VERSION}. Built by reasoning-papers/build.py from reasoning-papers/src. Do not edit. */",
           (SRC / "engine.js").read_text(), (SRC / "draw.js").read_text()]
 bundle += [pathlib.Path(f).read_text() for f in sorted(glob.glob(str(SRC / "gens" / "*.js")))]
-bundle.append(f"RP.VERSION = '{VERSION}';\nRP.FIG_CSS = {json.dumps(fig_css)};\n"
+bundle.append(f"RP.TOPICS = {json.dumps(topics, ensure_ascii=False)};\nRP.VERSION = '{VERSION}';\nRP.FIG_CSS = {json.dumps(fig_css)};\n"
               "if (typeof document !== 'undefined' && !document.getElementById('wfa-fig-css')) { const st = document.createElement('style'); st.id = 'wfa-fig-css'; st.textContent = RP.FIG_CSS; document.head.appendChild(st); }")
 (FIG / "wfa-figures.js").write_text("\n".join(bundle))
 print("figures/wfa-figures.js", sum(len(b) for b in bundle), "bytes")

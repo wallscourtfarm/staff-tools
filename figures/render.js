@@ -3,7 +3,8 @@
  *
  *   node figures/render.js specs.json [--out DIR]      specs.json: one spec or a list of specs
  *   echo '<json>' | node figures/render.js - --out DIR
- *   node figures/render.js --list                        every figure name with its options note
+ *   node figures/render.js --list                        every figure name
+ *   node figures/render.js --find "fraction" [--year Y5]  question generators whose id or curriculum statement matches
  *
  * A spec:
  *   { "name": "tape1",                 output file name (no extension)
@@ -79,6 +80,19 @@ async function main() {
     console.log('D (drawing kit): ' + Object.keys(RP.D).filter(k => typeof RP.D[k] === 'function').join(', '));
     console.log('FIG (helpers from generator files): ' + Object.keys(RP.FIG).join(', '));
     console.log('Questions: ' + RP.gens.length + ' generators (ids: node -e "..." or see CATALOGUE.md)');
+    return;
+  }
+  if (argv.includes('--find')) {
+    const words = argv[argv.indexOf('--find') + 1].toLowerCase().split(/\s+/);
+    const year = argv.includes('--year') ? argv[argv.indexOf('--year') + 1].toUpperCase() : '';
+    const text = {};
+    for (const list of Object.values(RP.TOPICS || {})) for (const t of list) text[t.id] = t.year + ' ' + t.area + ': ' + t.text;
+    for (const g of RP.gens) {
+      if (year && !g.id.startsWith(year)) continue;
+      const about = g.topics.map(t => text[t] || t).join(' | ');
+      const hay = (g.id + ' ' + about).toLowerCase();
+      if (words.every(w => hay.includes(w))) console.log(g.id + '  (level ' + g.level + ')  ' + about);
+    }
     return;
   }
   const src = argv.find(a => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--out');
