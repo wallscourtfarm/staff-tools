@@ -182,7 +182,7 @@
   <button type="button" data-for="kit testudo battle" id="labelsBtn" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-17.11.26a</footer>
+<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-25.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -194,6 +194,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const $ = s => document.querySelector(s);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -523,7 +525,7 @@ function kitUpdate(dt) {
   for (const key of ORDER) kitLabels[key].tag.classList.toggle('hot', key === kit.sel);
 }
 function selectPiece(key) { kit.sel = key; dirty = true; }
-function setSkin(i) { kit.skin = i; skinMat.color.set(SKINS[i]); hairMat.color.set(HAIRS[i]); dirty = true; }
+function setSkin(i) { kit.skin = i; skinMat.color.set(SKINS[i]); hairMat.color.set(HAIRS[i]); if (kit.look) kit.look(i); dirty = true; }
 
 // =====================================================================
 //  TAB 2: TESTUDO
@@ -1111,6 +1113,62 @@ addEventListener('resize', resize);
 $('#info').addEventListener('toggle', () => { resize(); if (!userMoved) flyTo(homeView(ui.tab)); });
 if (innerWidth < 700) $('#info').open = false;
 
+// ---------------- Detailed legionary, made in Blender. The block soldier above stays as a stand-in if the file cannot load. ----------------
+{
+  // The same shield design as the testudo, drawn larger with separate feathers
+  const bigShield = canvasTex(1024, 1536, (g, w, h) => {
+    g.scale(4, 4); g.fillStyle = '#a3201b'; g.fillRect(0, 0, 256, 384);
+    g.strokeStyle = '#e8b93a'; g.lineWidth = 5; g.strokeRect(15, 15, 226, 354); g.lineWidth = 1.6; g.strokeRect(21.5, 21.5, 213, 341);
+    g.fillStyle = '#e8b93a'; g.lineJoin = 'round';
+    for (const s of [-1, 1]) for (const v of [-1, 1]) {
+      g.save(); g.translate(128, 192); g.scale(s, v);
+      for (let i = 0; i < 6; i++) {            // a wing: long feathers fanning out from the boss
+        const x0 = 47, y0 = -3 - i * 7, x1 = 100 - i * 5, y1 = -10 - i * 19;
+        g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + 26, y0 - 2 - i * 2, x1, y1);
+        g.quadraticCurveTo(x1 - 4, y1 + 13, x0, y0 - 5.5); g.fill();
+      }
+      g.beginPath();                           // a thunderbolt with an arrow tip
+      for (const [x, y] of [[7, -50], [22, -84], [13, -86], [32, -122], [25, -122], [43, -146], [41, -120], [37, -122], [23, -80], [32, -79], [13, -50]]) g.lineTo(x, y);
+      g.fill(); g.restore();
+      if (s > 0) { g.beginPath(); g.moveTo(125.5, 192 + v * 50); g.lineTo(125.5, 192 + v * 140); g.lineTo(121, 192 + v * 140); g.lineTo(128, 192 + v * 156); g.lineTo(135, 192 + v * 140); g.lineTo(130.5, 192 + v * 140); g.lineTo(130.5, 192 + v * 50); g.fill(); }
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); speckle(g, w, h, seeded(4), 9000, '60,10,5', '255,200,180');
+  });
+  const WORN = { galea: [V(0, 1.64, 0), E()], lorica: [V(0, 1.23, 0), E()], scutum: [V(0.2, 0.95, 0.35), E(0, 0.28, 0)], gladius: [V(-0.243, 0.80, 0.085), E(0.12, 0, -0.08)],
+    pugio: [V(0.212, 0.92, 0.1), E(0.1, 0, 0.12)], pilum: [V(-0.355, 1.06, 0.25), E()], caligae: [V(0, 0.08, 0), E()], furca: [V(0.12, 1.72, -0.42), E()] };
+  const blocks = [...body.children, ...ORDER.flatMap(k => pieceG[k].children.filter(o => o.isMesh))];
+  const show = on => { for (const b of blocks) b.visible = on; dirty = true; };
+  show(false); const slow = setTimeout(show, 5000, true);
+  new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('people/legionary.glb', f => {
+    clearTimeout(slow); for (const b of blocks) b.removeFromParent();
+    const parts = Object.fromEntries(['body', ...ORDER].map(k => [k, f.scene.getObjectByName(k)])), look = {};
+    parts.body.traverse(o => { if (o.isMesh) look[o.material.name] = o.material; });
+    body.add(parts.body);
+    kit.look = i => { look.skin.color.set(SKINS[i]); look.lip.color.set(SKINS[i]).multiply(new THREE.Color(0.80, 0.62, 0.60)); look.hair.color.set(HAIRS[i]); };
+    kit.look(kit.skin);
+    for (const key of ORDER) {
+      const g = pieceG[key], mats = hiMats[key] = [], u = g.userData, own = new Map();
+      parts[key].traverse(o => { if (o.isMesh) { if (!own.has(o.material)) { own.set(o.material, o.material.clone()); mats.push(own.get(o.material)); } o.material = own.get(o.material); } });
+      g.add(parts[key]);
+      if (key === 'scutum') {
+        const paint = new THREE.MeshStandardMaterial({ map: bigShield, roughness: 0.6 }); mats.push(paint);
+        add(g, new THREE.CylinderGeometry(0.55, 0.55, 1.06, 48, 1, true, -0.6, 1.2), paint, 0, 0, -0.55);
+      }
+      u.worn.p.copy(WORN[key][0]); u.worn.q.setFromEuler(WORN[key][1]);
+      // Laid out: rest each piece on the ground
+      const box = new THREE.Box3(), was = [g.position.clone(), g.quaternion.clone()], turn = stage.rotation.y;
+      stage.rotation.y = 0; g.position.set(0, 0, 0); g.quaternion.copy(u.laid.q); stage.updateMatrixWorld(true);
+      for (const o of g.children) if (!o.isCSS2DObject) box.expandByObject(o, true);
+      u.laid.p.y = 0.004 - box.min.y; g.position.copy(was[0]); g.quaternion.copy(was[1]); stage.rotation.y = turn;
+    }
+    stage.traverse(o => { if (o.isMesh && o.parent !== stage) o.castShadow = o.receiveShadow = true; });
+    // Unseen fatter shapes, so the thin pieces are easy to tap
+    const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    for (const [key, h, y] of [['pilum', 2.05, 0], ['gladius', 0.75, 0], ['pugio', 0.36, 0]]) pieceG[key].add(new THREE.Mesh(new THREE.BoxGeometry(0.1, h, 0.1), unseen).translateY(y));
+    dirty = true;
+  }, undefined, () => { clearTimeout(slow); show(true); });
+}
+
 let clock = 0;
 setSkin(0);
 setTab('kit');
@@ -1131,7 +1189,7 @@ function tick(dt) {
   renderer.render(scene, camera);
   labelR.render(scene, camera);
 }
-// TESTHOOK
+window.__roman = { camera, controls, kit, pieceG, stage };
 let last = performance.now();
 renderer.setAnimationLoop(now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; tick(dt); });
 </script>
