@@ -195,7 +195,7 @@
   <button type="button" id="labelsBtn" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-03.12.26a</footer>
+<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-25.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -206,6 +206,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 
 const $ = s => document.querySelector(s);
@@ -603,11 +605,33 @@ addLabel(chiefMask, 'Anubis mask', V(0, 2.12, 0), L(7), '', 'worn by the chief e
 const reader = person(SKINS[3], { collar: '#c9a14a', bald: true }); reader.position.set(1.6, 0, -0.75); face(reader, -0.75, 0.65); world.add(reader);
 reader.userData.armL.rotation.x = -1.15; reader.userData.armR.rotation.x = -1.15;
 {
-  const scroll = new THREE.Group(); scroll.position.set(0, 1.18, 0.5); reader.add(scroll);
+  const scroll = new THREE.Group(); scroll.position.set(0, 1.18, 0.5); scroll.userData.keep = true; reader.add(scroll);
   mesh(new THREE.BoxGeometry(0.42, 0.005, 0.24), M('#efe0b8'), 0, 0, 0, scroll).rotation.x = -0.5;
   for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), M('#e2cc98'), s * 0.21, 0, 0, scroll).rotation.x = Math.PI / 2 - 0.5;
 }
-addLabel(world, 'Priest reading spells', V(1.3, 1.55, -0.6), L(7), '', 'from a papyrus scroll');
+addLabel(world, 'Priest reading spells', V(1.25, 1.95, -0.75), L(7), '', 'from a papyrus scroll');
+// The embalmers and the reading priest are detailed models (made in Blender). The simple block figures above
+// stay hidden while the models load, and are used instead if a model is slow or cannot be loaded.
+{
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const load = (file, scale, users) => {
+    const blocks = users.flatMap(([who]) => who.children.filter(c => !c.isCSS2DObject && !c.userData.keep));
+    const show = on => { for (const b of blocks) b.visible = on; dirty = true; };
+    show(false);
+    const slow = setTimeout(show, 5000, true);
+    loader.load('people/' + file, g => {
+      clearTimeout(slow); show(false);
+      g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+      for (const [who, parts] of users) {
+        const m = new THREE.Group(); m.scale.setScalar(scale); who.add(m);
+        for (const n of parts) m.add(g.scene.getObjectByName(n).clone());
+      }
+    }, undefined, () => { clearTimeout(slow); show(true); });
+  };
+  load('chief.glb', 1.03, [[chief, ['body', 'head']], [chiefMask, ['body', 'mask']]]);
+  load('helper.glb', 1.03, [[helper, ['body', 'head']]]);
+  load('reader.glb', 1, [[reader, ['body', 'head']]]);
+}
 // Priest at the tomb for the Opening of the Mouth (step 8)
 const sem = person(SKINS[6], { collar: '#2f8f83', bald: true }); sem.position.set(7.25, 0, 0.25); face(sem, -0.55, -0.6); world.add(sem);
 {
