@@ -185,7 +185,7 @@
   <button id="lblBtn" type="button" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="hint">Drag to look around. Pinch or scroll to zoom. · </span>Wallscourt Farm Academy · Y5-17.11.26a</footer>
+<footer><span class="hint">Drag to look around. Pinch or scroll to zoom. · </span>Wallscourt Farm Academy · Y5-25.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -201,6 +201,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const Y0 = 1.45;                  // axle height
 const TOP = 3.1;                  // underside of the top board
+const BIRD_TOP = 5.7;             // top of the bird's head when the follower is at its highest
 const MM = 20;                    // 1 scene unit = 20 mm, for the height readout
 const SPEED = TAU / 4;            // one turn every 4 seconds
 const smooth = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
@@ -724,11 +725,22 @@ function layout() {
   // step back far enough that the whole machine fits, even on a narrow phone screen
   const fit = Math.max(9.3, 2.7 / (Math.tan(20 * DEG) * camera.aspect));
   const dir = camera.position.clone().sub(controls.target).normalize();
-  camera.position.copy(controls.target).addScaledVector(dir, Math.min(fit, controls.maxDistance));
   const info = document.getElementById('info');
   const top = w < 640 ? info.getBoundingClientRect().bottom : hdr.offsetHeight, bottom = ctl.offsetHeight + 30;
   const dx = w > 900 ? Math.min(150, w * 0.1) : 0;
-  const dy = (bottom - top) / 2;
+  // then keep stepping back until the bird at its highest and the bottom of the box both fit in the gap
+  const gap = h - top - bottom - 16, box = new THREE.Box3().setFromObject(sides);
+  const pts = [new THREE.Vector3(0, BIRD_TOP, 0)];
+  for (const x of [box.min.x, box.max.x]) for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, 0, z));
+  camera.clearViewOffset(); camera.updateProjectionMatrix();
+  let d = Math.min(fit, controls.maxDistance), hi, lo;
+  for (; ; d += 0.2) {
+    camera.position.copy(controls.target).addScaledVector(dir, d); camera.lookAt(controls.target); camera.updateMatrixWorld();
+    const ys = pts.map(p => (1 - p.clone().project(camera).y) * h / 2);
+    hi = Math.min(...ys); lo = Math.max(...ys);
+    if (lo - hi <= gap || d >= controls.maxDistance) break;
+  }
+  const dy = (hi + lo) / 2 - (top + h - bottom) / 2;
   camera.setViewOffset(w, h, -dx, dy, w, h);
   camera.updateProjectionMatrix();
   sizeGraph(); drawGraph();

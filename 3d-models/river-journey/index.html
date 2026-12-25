@@ -99,6 +99,8 @@
     box-shadow: 0 4px 18px var(--shadow);
     display: flex; flex-direction: column; gap: 8px;
   }
+  .step { margin: 0; text-align: center; font-weight: 800; font-size: 16px; line-height: 1.35; text-wrap: balance; }
+  [hidden] { display: none !important; }
   .stops { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .stops::-webkit-scrollbar { display: none; }
   .stops button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -156,16 +158,18 @@
 </details>
 
 <div class="controls" id="controls">
+  <p class="step" id="step" aria-live="polite" hidden></p>
   <div class="stops" id="stops" role="group" aria-label="Stops along the river"></div>
   <div class="row">
     <button id="prev" type="button" aria-label="Previous stop">◀ Previous</button>
     <button id="next" type="button" class="primary" aria-label="Next stop">Next ▶</button>
     <button id="fly" type="button" class="ghost" aria-pressed="false">Fly the whole river</button>
+    <button id="wear" type="button" class="ghost" hidden>Watch it move back</button>
     <button id="lblBtn" type="button" class="ghost" aria-pressed="true">Labels</button>
   </div>
 </div>
 
-<footer><span class="nts">Model not to scale: hills are made steeper so you can see them. · </span>Wallscourt Farm Academy · Y5-17.11.26a</footer>
+<footer><span class="nts">Model not to scale: hills are made steeper so you can see them. · </span>Wallscourt Farm Academy · Y5-25.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -176,6 +180,8 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 // ================= Helpers =================
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -390,6 +396,7 @@ controls.target.set(0, 3, 0);
 scene.add(new THREE.HemisphereLight(0xf4f9ff, 0x6f6a55, 1.25));
 const sun = new THREE.DirectionalLight(0xfff4e0, 1.7); sun.position.set(30, 60, 25); scene.add(sun);
 
+let LAND, RIVER; const OLD_FALL = [];      // swapped for the sculpted waterfall once it has loaded
 // ---- terrain mesh with vertex colours ----
 const COL = {
   snow: '#f2f5f8', rock: '#8c867b', rockDark: '#6f685f', heath: '#8f9a5c', grass: '#67a64c', grassDark: '#4d8939',
@@ -433,7 +440,7 @@ const C = Object.fromEntries(Object.entries(COL).map(([k, v]) => [k, new THREE.C
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setIndex(idx); g.computeVertexNormals();
-  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
+  LAND = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(LAND);
 }
 
 // ---- side walls, so it looks like a model on a table ----
@@ -510,7 +517,7 @@ function waterColour(cx) {
   g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.MeshStandardMaterial({ map: flowTex, vertexColors: true, roughness: .25, metalness: .05, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  scene.add(new THREE.Mesh(g, m));
+  RIVER = new THREE.Mesh(g, m); scene.add(RIVER);
 }
 // tributary ribbons
 for (const t of tribs) {
@@ -553,7 +560,7 @@ const UP_LEVEL = riverLevel(XW - 1), LOW_LEVEL = riverLevel(XW + 1.5);
 const yaw = -Math.atan2(WF.tz, WF.tx);
 {
   const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 5.2), new THREE.MeshLambertMaterial({ color: 0x5c5853 }));
-  cap.position.set(WF.x - WF.tx * 0.2, UP_LEVEL - 0.06 - 0.35, WF.z - WF.tz * 0.2); cap.rotation.y = yaw; scene.add(cap);
+  cap.position.set(WF.x - WF.tx * 0.2, UP_LEVEL - 0.06 - 0.35, WF.z - WF.tz * 0.2); cap.rotation.y = yaw; scene.add(cap); OLD_FALL.push(cap);
 }
 const FALL_AT = new THREE.Vector3(WF.x + WF.tx * 0.55, 0, WF.z + WF.tz * 0.55);
 {
@@ -561,7 +568,7 @@ const FALL_AT = new THREE.Vector3(WF.x + WF.tx * 0.55, 0, WF.z + WF.tz * 0.55);
   const g = new THREE.PlaneGeometry(hw * 2, hgt);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: fallTex, color: 0xeaf7fc, roughness: .3, transparent: true, opacity: .93, side: THREE.DoubleSide }));
   m.position.set(FALL_AT.x + WF.tx * 0.02, LOW_LEVEL + hgt / 2 + 0.02, FALL_AT.z + WF.tz * 0.02);
-  m.rotation.y = yaw + Math.PI / 2; scene.add(m);
+  m.rotation.y = yaw + Math.PI / 2; scene.add(m); OLD_FALL.push(m);
 }
 const spray = (() => {
   const n = 90, pos = new Float32Array(n * 3), vel = [];
@@ -585,6 +592,77 @@ function tickSpray(dt) {
   }
   spray.pts.geometry.attributes.position.needsUpdate = true;
 }
+
+// ---- the sculpted waterfall: four stages of it wearing back (made in Blender) ----
+// s runs downstream from the waterfall point, t runs across the river.
+const at = (s, t, y) => new THREE.Vector3(WF.x + s * WF.tx - t * WF.tz, y, WF.z + s * WF.tz + t * WF.tx);
+const LIPS = [.42, .42, -.5, -.5], CUT = { x0: -35, x1: -26.5, z0: -9.5, z1: .5 };
+const FALLS = { ready: false, stage: 0, step: 0, side: [], land: [], water: null, foam: null };
+const POOL_Y = riverLevel(XW + 1.9) + 0.09;
+{
+  const mk = () => new THREE.BufferGeometry();
+  const wet = (o, more) => new THREE.MeshStandardMaterial({ map: fallTex, color: 0xeaf7fc, roughness: .3, emissive: 0x9fd0e6, emissiveIntensity: .32, transparent: true, opacity: o, side: THREE.DoubleSide, ...more });
+  const g = new THREE.Group(); g.visible = false; scene.add(g); FALLS.water = g;      // built with the lip at s = 0, then slid along the river
+  for (const [k, op] of [[0, .95], [1, .5]]) {                                           // two curved sheets of falling water
+    const A = 12, B = 18, pos = [], uv = [], idx = [], top = UP_LEVEL + .08 + k * .02;
+    for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) {
+      const q = j / B, a = i / A * 2 - 1, fall = Math.max(0, q * 1.12 - .12) / 1, w = .44 + .10 * fall + .025 * Math.sin(j * 1.3 + k * 2) * fall;
+      const s = -.10 + .72 * Math.pow(q, .8) + (.10 * (1 - a * a) + .035 * Math.sin(i * 2.1 + k * 3)) * fall + k * .05;
+      const p = at(s, a * w, top - (top - POOL_Y + .03) * fall * fall); pos.push(p.x - WF.x, p.y, p.z - WF.z); uv.push(i / A * .9 + k * .3, 1 - q);
+      if (i < A && j < B) { const n = j * (A + 1) + i; idx.push(n, n + 1, n + A + 1, n + 1, n + A + 2, n + A + 1); }
+    }
+    const f = mk(); f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); f.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); f.setIndex(idx); f.computeVertexNormals();
+    const m = new THREE.Mesh(f, wet(op)); m.renderOrder = 2 + k; g.add(m);
+  }
+  const pool = (c, rs, rt, y, mat, order) => {                                            // a wobbly round sheet of water
+    const n = 48, pos = [], uv = [], idx = []; const o = at(c, 0, y); pos.push(o.x - WF.x, y, o.z - WF.z); uv.push(.5, .5);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, w = 1 + .05 * Math.sin(a * 3 + 1) + .035 * Math.sin(a * 5), p = at(c + Math.cos(a) * rs * w, Math.sin(a) * rt * w, y);
+      pos.push(p.x - WF.x, y, p.z - WF.z); uv.push(.5 + Math.cos(a) * .5, .5 + Math.sin(a) * .5); idx.push(0, 1 + (i + 1) % n, 1 + i);
+    }
+    const f = mk(); f.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); f.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); f.setIndex(idx); f.computeVertexNormals();
+    const m = new THREE.Mesh(f, mat); m.renderOrder = order; g.add(m); return m;
+  };
+  pool(.75, 1.42, 1.3, POOL_Y, new THREE.MeshStandardMaterial({ map: lakeTex, color: 0x3f93b8, roughness: .2, side: THREE.DoubleSide }), 0);
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), q = x.createRadialGradient(64, 64, 4, 64, 64, 62);
+  q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.45, 'rgba(255,255,255,.7)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 128, 128);
+  const foam = new THREE.CanvasTexture(c); foam.colorSpace = THREE.SRGBColorSpace;
+  FALLS.foam = pool(.55, .85, .95, POOL_Y + .02, new THREE.MeshBasicMaterial({ map: foam, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 1);
+}
+// the side view: everything nearer than the middle of the river is cut away, and a picture of the rock fills the cut
+const NEAR = new THREE.Vector3(-WF.tz, 0, WF.tx), SLICE = [new THREE.Plane(NEAR.clone().negate(), NEAR.dot(V3(WF.x, 0, WF.z)) + .02)];
+function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
+function cutInHalf(on) {
+  renderer.clippingPlanes = on ? SLICE : [];
+  if (on && !FALLS.side.length) for (let k = 0; k < 4; k++) {
+    const map = new THREE.TextureLoader().load(`land/section${k}.webp`); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(19.5, 11.5), new THREE.MeshBasicMaterial({ map, transparent: true, side: THREE.DoubleSide, fog: false }));
+    m.position.copy(at(.25, .012, 9.75)); m.rotation.y = yaw0; m.renderOrder = 5; scene.add(m); FALLS.side.push(m);
+  }
+  FALLS.side.forEach((m, k) => { m.visible = on && k === FALLS.stage; });
+}
+const yaw0 = Math.atan2(-WF.tz, WF.tx);
+const LAND_IDX = LAND.geometry.index, RIVER_IDX = RIVER.geometry.index;
+function showFalls(k) {
+  FALLS.stage = k; const lip = LIPS[k]; FALLS.land.forEach((o, i) => { o.visible = i === k; });
+  FALLS.water.position.set(WF.x + lip * WF.tx, 0, WF.z + lip * WF.tz);
+  const keep = [], a = RIVER_IDX.array;                                                  // leave the river out where the fall and pool are
+  for (let i = 0; i < a.length; i += 6) { const r = ribInfo[a[i] >> 1], s = (r.x - WF.x) * WF.tx + (r.z - WF.z) * WF.tz; if (Math.abs(r.x - XW) > 5 || s < lip - .1 || s > lip + 1.75) keep.push(...a.slice(i, i + 6)); }
+  RIVER.geometry.setIndex(keep);
+  FALL_AT.copy(at(lip + .42, 0, 0));
+}
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load('land/waterfall.glb', f => {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  for (let k = 0; k < 4; k++) { const o = f.scene.getObjectByName('stage' + k); o.traverse(m => { if (m.isMesh) m.material = mat; }); FALLS.land.push(o); }
+  FALLS.land.forEach(o => scene.add(o));
+  const keep = [], a = LAND_IDX.array, P = LAND.geometry.attributes.position;           // cut the matching hole in the land
+  for (let i = 0; i < a.length; i += 3) {
+    const x = (P.getX(a[i]) + P.getX(a[i + 1]) + P.getX(a[i + 2])) / 3, z = (P.getZ(a[i]) + P.getZ(a[i + 1]) + P.getZ(a[i + 2])) / 3;
+    if (x < CUT.x0 || x > CUT.x1 || z < CUT.z0 || z > CUT.z1) keep.push(a[i], a[i + 1], a[i + 2]);
+  }
+  LAND.geometry.setIndex(keep); OLD_FALL.forEach(o => { o.visible = false; });
+  FALLS.ready = true; FALLS.water.visible = true; showFalls(0); fallsReady();
+}, undefined, () => {});                                                                 // if it can't load, the simple waterfall stays
 
 // ---- boulders in the upper course ----
 {
@@ -713,10 +791,20 @@ const STOPS = [
         'At the waterfall, a layer of hard rock sits on top of soft rock. The soft rock is eroded faster, leaving an overhang. The falling water digs out a deep plunge pool. When the overhang collapses, the waterfall moves back up the valley.',
         { note: 'Mountain streams look fast as they splash, but bumping over boulders slows the water down. Erosion is not the same as weathering: weathering breaks rock where it is; erosion carries it away.' }],
     dl: [['Height', 'About 300 to 500 m'], ['Gradient', 'Steep'], ['Width', '1 to 5 m'], ['Velocity', 'Slower than it looks'], ['Main job', E]],
-    view: () => { const f = V(FALL_AT.x - WF.tx * .5, LOW_LEVEL + 1.3, FALL_AT.z - WF.tz * .5); return { f, off: V(WF.tx * 8 - WF.tz * 4, 4.2, WF.tz * 8 + WF.tx * 4), fit: 1.5, hw: 6 }; },
-    labels: () => [['Waterfall', V(FALL_AT.x, UP_LEVEL + .45, FALL_AT.z)], ['Hard rock', beside(XW - .2, 1.35, -.15)], ['Overhang', V(FALL_AT.x - WF.tz * .9, UP_LEVEL - .5, FALL_AT.z + WF.tx * .9)],
-      ['Soft rock', beside(XW + .05, -1.25, -.6)], ['Plunge pool', V(FALL_AT.x + WF.tx * .9, LOW_LEVEL + .2, FALL_AT.z + WF.tz * .9)],
-      ['V-shaped valley', beside(-38, 4.2, .3)], ['Boulders', onRiver(-25, .25)]] },
+    view: () => { return { f: at(.3, innerWidth > 640 && innerWidth < innerHeight ? .7 : 0, LOW_LEVEL + 1.35), off: V(WF.tx * 7.6 - WF.tz * 2.1, 3.7, WF.tz * 7.6 + WF.tx * 2.1), fit: 1.75, hw: 4.6 }; },
+    labels: () => {
+      const far = [['V-shaped valley', beside(-38, 4.2, .3)], ['Boulders', onRiver(-25, .25)]], lip = LIPS[FALLS.stage];
+      if (!FALLS.ready) return [['Waterfall', V(FALL_AT.x, UP_LEVEL + .45, FALL_AT.z)], ['Hard rock', beside(XW - .2, 1.35, -.15)], ['Overhang', V(FALL_AT.x - WF.tz * .9, UP_LEVEL - .5, FALL_AT.z + WF.tx * .9)],
+        ['Soft rock', beside(XW + .05, -1.25, -.6)], ['Plunge pool', V(FALL_AT.x + WF.tx * .9, LOW_LEVEL + .2, FALL_AT.z + WF.tz * .9)], ...far];
+      if (FALLS.step) {
+        const l = [['Hard rock', at(lip - (FALLS.stage > 1 ? 1.15 : 1.7), 0, UP_LEVEL - (FALLS.stage > 1 ? .3 : .45))], ['Soft rock', at(lip - (FALLS.stage > 1 ? 1.1 : 1.6), 0, LOW_LEVEL + .7)], ['Plunge pool', at(lip + 1.1, 0, POOL_Y - .3)]];
+        l.push(FALLS.stage === 2 ? ['Fallen rock', at(.62, -.9, POOL_Y + .45)] : ['Overhang', at(lip - .3, 0, UP_LEVEL - .7)]);
+        if (FALLS.stage > 1) l.push(['The edge used to be here', at(.45, 0, UP_LEVEL + .15)]);
+        return l;
+      }
+      const l = [['Waterfall', at(lip, 0, UP_LEVEL + .2)], ['Hard rock', at(1.3, -1.75, UP_LEVEL - .3)], ['Soft rock', at(1.1, -1.7, UP_LEVEL - 1.7)], ['Plunge pool', at(lip + 1.2, .3, POOL_Y)]];
+      l.push(['Overhang', at(lip + .1, .75, UP_LEVEL - .5)]);
+      return [...l, ...far]; } },
   { id: 'middle', name: 'Middle course', q: 'Why does a river bend?',
     p: ['The land is gentler and the valley is wider. Tributaries have added more water, so the river is wider and deeper. It transports the rocks and soil it has eroded, rolling and bouncing them along.',
         'The river swings from side to side in bends called meanders. On the outside of each bend the water flows fastest. It erodes the bank and makes a steep river cliff.',
@@ -755,6 +843,26 @@ STOPS.forEach((s, i) => {
   stopsEl.appendChild(b);
 });
 let cur = -1, labelEls = [], showLabels = true;
+const WEAR = ['', '1. The valley is cut in half so you can see inside. Hard rock lies on top of soft rock.',
+  '2. The falling water wears away the soft rock. The hard rock is left sticking out as an overhang.',
+  '3. Nothing holds the overhang up. It breaks and falls into the plunge pool.',
+  '4. The waterfall has moved back up the valley. The soft rock wears away again, and it all repeats.'];
+const SIDE = () => ({ f: at(innerWidth < 641 ? .1 : innerWidth < innerHeight ? -2.1 : -1, 0, 9.4), off: NEAR.clone().multiplyScalar(8.6).add(V(WF.tx * 1.3, 1.5, WF.tz * 1.3)), fit: 1.8, hw: 5.2 });
+function drawLabels() {
+  lblLayer.innerHTML = '';
+  labelEls = STOPS[cur].labels().map(([text, pos, sub]) => {
+    const el = document.createElement('div'); el.className = 'lbl';
+    el.innerHTML = sub ? `${text}<small>${sub}</small>` : text; lblLayer.appendChild(el); return { el, pos };
+  });
+}
+function wearTo(n) {                                 // 0 = the valley, 1 to 4 = the cut-in-half steps
+  const was = FALLS.step; FALLS.step = n;
+  if (FALLS.ready) { showFalls(Math.max(0, n - 1)); cutInHalf(n > 0); }
+  $('wear').hidden = !(FALLS.ready && cur === 2); $('wear').textContent = n === 0 ? 'Watch it move back' : n < 4 ? 'Next step' : 'Back to the valley';
+  $('step').hidden = !n; $('step').textContent = WEAR[n]; drawLabels();
+  if (n && !was) goTo(SIDE()); else if (!n && was && cur === 2) goTo(STOPS[2].view());
+}
+function fallsReady() { if (cur >= 0) wearTo(0); }
 function setStop(i, move) {
   if (i === cur && !move) return;
   cur = i; const s = STOPS[i];
@@ -765,15 +873,12 @@ function setStop(i, move) {
   $('readouts').innerHTML = s.dl.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('where').textContent = i === 0 ? 'From source to sea' : `Stop ${i} of 5 · ${s.name}`;
   $('prev').disabled = i === 0; $('next').disabled = i === STOPS.length - 1;
-  lblLayer.innerHTML = '';
-  labelEls = s.labels().map(([text, pos, sub]) => {
-    const el = document.createElement('div'); el.className = 'lbl';
-    el.innerHTML = sub ? `${text}<small>${sub}</small>` : text; lblLayer.appendChild(el); return { el, pos };
-  });
+  wearTo(0);
   if (move) goTo(s.view());
 }
 $('prev').addEventListener('click', () => { stopFly(); if (cur > 0) setStop(cur - 1, true); });
 $('next').addEventListener('click', () => { stopFly(); if (cur < STOPS.length - 1) setStop(cur + 1, true); });
+$('wear').addEventListener('click', () => { stopFly(); wearTo((FALLS.step + 1) % 5); });
 $('lblBtn').addEventListener('click', () => {
   showLabels = !showLabels; $('lblBtn').setAttribute('aria-pressed', String(showLabels)); lblLayer.hidden = !showLabels;
 });
@@ -811,7 +916,7 @@ let fly = null;
 const flyBtn = $('fly');
 flyBtn.addEventListener('click', () => { if (fly) { stopFly(); setStop(cur, true); } else startFly(); });
 function startFly() {
-  tween = null; controls.enabled = false;
+  wearTo(0); tween = null; controls.enabled = false;
   fly = { t: 0, look: onRiver(XS + 3, 0) };
   flyBtn.setAttribute('aria-pressed', 'true'); flyBtn.textContent = 'Stop flying';
 }
@@ -876,7 +981,7 @@ setStop(0, false);
 { const p = viewPose(STOPS[0].view()); camera.position.copy(p.pos); controls.target.copy(p.target); }
 
 // test hook: lets a checker step the animation when the tab is in the background
-window.__river = { step: (n = 60) => { for (let k = 0; k < n; k++) { const dt = 1 / 30; tickTween(dt); tickFly(dt); } controls.update(); renderer.render(scene, camera); tickLabels(); } };
+window.__river = { camera, controls, FALLS, at, step: (n = 60) => { for (let k = 0; k < n; k++) { const dt = 1 / 30; tickTween(dt); tickFly(dt); } controls.update(); renderer.render(scene, camera); tickLabels(); } };
 
 // ================= Animation loop =================
 const clock = new THREE.Clock();
@@ -886,6 +991,7 @@ renderer.setAnimationLoop(() => {
   fallTex.offset.x -= dt * 1.1;
   lakeTex.offset.x += dt * .004;
   seaTex.offset.x += dt * .01; seaTex.offset.y += dt * .006;
+  FALLS.foam.material.opacity = .8 + .15 * Math.sin(clock.elapsedTime * 5);
   tickSpray(dt); tickRain(dt);
   tickTween(dt); tickFly(dt);
   if (!tween && !fly) controls.update();
