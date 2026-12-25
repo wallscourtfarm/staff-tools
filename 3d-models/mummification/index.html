@@ -195,7 +195,7 @@
   <button type="button" id="labelsBtn" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-25.12.26a</footer>
+<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-25.12.26b</footer>
 
 <script type="importmap">
 { "imports": {
@@ -592,7 +592,7 @@ JARS.forEach((J, i) => {
   for (const dz of [-0.66, 0.66]) mesh(new THREE.BoxGeometry(0.12, 2.25, 0.14), M('#b99b6c'), 7.76, 1.12, -1.25 + dz, world);
   mesh(new THREE.BoxGeometry(0.16, 0.18, 1.5), M('#b99b6c'), 7.76, 2.2, -1.25, world);
 }
-addLabel(world, 'Tomb', V(7.75, 1.9, -2.3), () => ui.labels && ui.step === 8 && ui.p > 0.6, '', 'the mummy’s new home');
+addLabel(world, 'Tomb', V(7.75, 1.9, -2.3), () => ui.labels && ui.step === 8 && ui.p > 0.6 && ui.p < 0.84, '', 'the mummy’s new home');
 
 // ---------------- People ----------------
 const chief = person(SKINS[1], { collar: '#2f6f9f' }); chief.position.set(0.15, 0, -0.85); world.add(chief);
@@ -610,6 +610,15 @@ reader.userData.armL.rotation.x = -1.15; reader.userData.armR.rotation.x = -1.15
   for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.26, 8), M('#e2cc98'), s * 0.21, 0, 0, scroll).rotation.x = Math.PI / 2 - 0.5;
 }
 addLabel(world, 'Priest reading spells', V(1.25, 1.95, -0.75), L(7), '', 'from a papyrus scroll');
+// Priest at the tomb for the Opening of the Mouth (step 8)
+const sem = person(SKINS[6], { collar: '#2f8f83', bald: true }); sem.rotation.y = -2.4;   // placed in apply(), so the raised blade meets the coffin's painted mouth
+world.add(sem);
+{
+  const adze = new THREE.Group(); adze.position.set(0, -0.6, 0.02); sem.userData.armR.add(adze);
+  mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.42, 6), M('#6e4a28'), 0, 0.0, 0.12, adze).rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(0.04, 0.1, 0.03), M('#b07a3c', { metalness: 0.5 }), 0, -0.04, 0.33, adze);
+}
+addLabel(sem, 'Opening of the Mouth', V(0.1, 0.95, 0.35), () => ui.labels && ui.step === 8 && ui.p > 0.8, 'hot', 'a priest touches the mouth');
 // The embalmers and the reading priest are detailed models (made in Blender). The simple block figures above
 // stay hidden while the models load, and are used instead if a model is slow or cannot be loaded.
 {
@@ -624,22 +633,20 @@ addLabel(world, 'Priest reading spells', V(1.25, 1.95, -0.75), L(7), '', 'from a
       g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
       for (const [who, parts] of users) {
         const m = new THREE.Group(); m.scale.setScalar(scale); who.add(m);
-        for (const n of parts) m.add(g.scene.getObjectByName(n).clone());
+        for (const n of parts) {
+          const part = g.scene.getObjectByName(n).clone();
+          if (n !== 'arm') { m.add(part); continue; }
+          const pivot = new THREE.Group(); pivot.position.set(0.205, 1.385, 0);   // an arm turns at the shoulder
+          part.position.sub(pivot.position); pivot.add(part); m.add(pivot); who.userData.arm = pivot;
+        }
       }
     }, undefined, () => { clearTimeout(slow); show(true); });
   };
   load('chief.glb', 1.03, [[chief, ['body', 'head']], [chiefMask, ['body', 'mask']]]);
   load('helper.glb', 1.03, [[helper, ['body', 'head']]]);
   load('reader.glb', 1, [[reader, ['body', 'head']]]);
+  load('sem.glb', 1, [[sem, ['body', 'head', 'arm']]]);
 }
-// Priest at the tomb for the Opening of the Mouth (step 8)
-const sem = person(SKINS[6], { collar: '#2f8f83', bald: true }); sem.position.set(7.25, 0, 0.25); face(sem, -0.55, -0.6); world.add(sem);
-{
-  const adze = new THREE.Group(); adze.position.set(0, -0.6, 0.02); sem.userData.armR.add(adze);
-  mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.42, 6), M('#6e4a28'), 0, 0.0, 0.12, adze).rotation.x = Math.PI / 2;
-  mesh(new THREE.BoxGeometry(0.04, 0.1, 0.03), M('#b07a3c', { metalness: 0.5 }), 0, -0.04, 0.33, adze);
-}
-addLabel(sem, 'Opening of the Mouth', V(0.1, 0.95, 0.35), () => ui.labels && ui.step === 8 && ui.p > 0.8, 'hot', 'a priest touches the mouth');
 
 // ---------------- The body ----------------
 // Everything that travels with the body lives in bodyG, which sits on the table top.
@@ -913,7 +920,9 @@ function apply(s, p) {
   coffinOuter.position.lerpVectors(C_REST, C_UP, up); coffinOuter.position.y += Math.sin(Math.PI * up) * 0.25;
   coffinOuter.rotation.y = up * Math.PI / 2; coffinInner.rotation.z = up * Math.PI / 2;
   sem.visible = s === 8;
-  sem.userData.armR.rotation.x = -2.0 * ease(seg(m8, 0.84, 0.94));
+  const lift = ease(seg(m8, 0.83, 0.91)), back = 0.3 * (1 - ease(seg(m8, 0.9, 0.97)));   // raises the arm, then steps in
+  sem.position.set(7.194 + 0.675 * back, 0, 0.081 + 0.737 * back); sem.userData.armR.rotation.x = -2.0 * lift;
+  if (sem.userData.arm) sem.userData.arm.rotation.x = -1.85 * lift;
   helper.visible = true;
 }
 
@@ -941,7 +950,7 @@ const VIEWS = [
   () => view(V(-0.2, 1.3, -0.3), V(0.12, 0.45, 1), 4.6, 2.5),
 ];
 function homeView() {
-  if (ui.step === 8) return ui.p < 0.6 ? view(V(2.2, 1.0, 0.05), V(0.12, 0.55, 1), 6.4, 2.3) : view(V(6.85, 1.1, -0.3), V(-0.4, 0.2, 1), 3.4, 2.6);
+  if (ui.step === 8) return ui.p < 0.6 ? view(V(2.2, 1.0, 0.05), V(0.12, 0.55, 1), 6.4, 2.3) : view(V(6.85, 1.3, -0.3), V(-0.4, 0.2, 1), 3.4, 3.1);
   return VIEWS[ui.step - 1]();
 }
 function flyTo(v, instant = false) {
