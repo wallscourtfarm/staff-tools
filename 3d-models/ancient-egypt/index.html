@@ -237,7 +237,7 @@
   <button type="button" data-for="pyramids build nile tomb heart temple" id="labelsBtn" class="ghost" aria-pressed="true">Labels</button>
 </div>
 
-<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-25.12.26a</footer>
+<footer><span class="tip">Drag to turn · pinch or scroll to zoom · </span>Wallscourt Farm Academy · Y5-26.12.26a</footer>
 
 <script type="importmap">
 { "imports": {
@@ -551,6 +551,7 @@ let dirty = true;
 // =====================================================================
 const pyr = new THREE.Group(); scene.add(pyr);
 groundDisc(105, pyr, 53, 0);
+const giza = [], avenue = [];          // the Great Sphinx, and the small sphinxes at the temple
 const PYR = [
   { key: 'mastaba', x: 0, name: 'Mastaba', year: -2800, date: 'about 3000 to 2650 BC', who: 'Kings and important officials', h: 'about 8 m', cmp: 'a quarter of Cabot Tower', size: 7, top: 0.9,
     q: 'What came before the pyramids?',
@@ -603,11 +604,11 @@ const PYR = [
   // great pyramid (shown as it was when new, with its white casing)
   mesh(frustum(11.52, 11.52, 0, 0, 14.65, 0, 0.3), TM(smoothTex, '#fbf6ea', { flatShading: true }), PYR[4].x, 0, 0, pyr);
   // great sphinx
-  const sp = sphinx('#d4b07a'); sp.position.x = PYR[5].x; pyr.add(sp);
-  PYR.forEach((P, i) => addLabel(pyr, P.name, V(P.x, P.top + 0.6 + P.size * 0.04, 0), () => ui.labels && (pyrAll || pyrIdx === i), '', P.date));
+  const sp = sphinx('#d4b07a'); sp.position.x = PYR[5].x; pyr.add(sp); giza.push(sp);
+  PYR.forEach((P, i) => addLabel(pyr, P.name, V(P.x, P.key === 'sphinx' ? 2.1 : P.top + 0.6 + P.size * 0.04, 0), () => ui.labels && (pyrAll || pyrIdx === i), '', P.date));
   addLabel(pyr, 'The slope changes here', V(PYR[2].x + mid + 0.3, PYR[2].bend, mid * 0.2), () => ui.labels && ui.tab === 'pyramids' && pyrIdx === 2, 'hot');
 }
-function sphinx(color, s = 1) {
+function sphinx(color, s = 1) {        // blocks: a stand-in if the sculpted sphinx cannot load
   const g = new THREE.Group(), st = M(color), dark = M('#a88454');
   mesh(new THREE.BoxGeometry(5.0, 1.05, 1.5), st, 0.3, 0.52, 0, g);                       // body
   mesh(new THREE.BoxGeometry(1.6, 0.85, 1.35), st, -1.6, 0.45, 0, g);                     // haunches
@@ -1246,7 +1247,7 @@ groundDisc(70, temple, 0, 5);
   // sanctuary door cut into the cliff
   mesh(new THREE.BoxGeometry(2.4, 3.2, 0.3), M('#2a1d14'), 0, T1.h + T2.h + 1.6, -33.9, temple);
   // avenue of sphinxes
-  for (let z = 10; z <= 34; z += 4) for (const x of [-5, 5]) { const sx = sphinx('#e0cfa8', 0.5); sx.position.set(x, 0, z); sx.rotation.y = x < 0 ? 0 : Math.PI; temple.add(sx); }
+  for (let z = 10; z <= 34; z += 4) for (const x of [-5, 5]) { const sx = sphinx('#e0cfa8', 0.5); sx.position.set(x, 0, z); sx.rotation.y = x < 0 ? 0 : Math.PI; temple.add(sx); avenue.push(sx); }
   for (const x of [-11, -7, 7, 11]) mesh(new THREE.SphereGeometry(1.2, 8, 6), M('#5f8f3a'), x, 1.2, 4.5, temple);
 }
 addLabel(temple, 'Cliffs of Deir el-Bahari', V(-22, 21, -28), () => ui.labels && !ob.view);
@@ -1453,7 +1454,9 @@ function homeView() {
   const t = ui.tab;
   if (t === 'pyramids') {
     if (pyrAll) return view(V(54, 4, 0), V(0.1, 0.36, 1), 116, 20);
-    const P = PYR[pyrIdx]; return view(V(P.x, P.top * 0.42, 0), V(0.55, 0.42, 1), P.size * 1.5, P.top * 1.5 + 2);
+    const P = PYR[pyrIdx];
+    if (P.key === 'sphinx') return view(V(P.x, 0.8, 0), V(0.85, 0.32, 1), 9, 3.4);   // closer and lower, to see the face
+    return view(V(P.x, P.top * 0.42, 0), V(0.55, 0.42, 1), P.size * 1.5, P.top * 1.5 + 2);
   }
   if (t === 'build') return view(V(15, 4, 0), V(0.6, 0.5, 1), 50, 16);
   if (t === 'nile') return view(V(0.6, 1.5, 6.6), V(0.85, 0.42, 0.8), 15, 8);
@@ -1595,8 +1598,8 @@ if (innerWidth < 700) $('#info').open = false;
     loader.load('people/' + file + '.glb', g => {
       clearTimeout(slow); show(false);
       g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
-      for (const [who, size] of users) {
-        const m = g.scene.clone(); m.scale.setScalar(size); who.add(m);
+      for (const [who, size, x = 0] of users) {
+        const m = g.scene.clone(); m.scale.setScalar(size); m.position.x = x; who.add(m);
         if (file !== 'farmer') continue;
         const pivot = (n, x, y, parent, py = 0) => { const p = new THREE.Group(), part = m.getObjectByName(n); p.position.set(x, y - py, 0); part.position.sub(V(x, y, 0)); p.add(part); parent.add(p); return p; };
         const joints = {};
@@ -1610,6 +1613,7 @@ if (innerWidth < 700) $('#info').open = false;
       dirty = true;
     }, undefined, () => { clearTimeout(slow); show(true); });
   };
+  load('sphinx', giza.map(s => [s, 1])); load('avenue-sphinx', avenue.map(s => [s, 1, 0.8]));
   load('anubis', [[anubis, 1.3]]); load('thoth', [[thoth, 1.3]]); load('dead', [[dead, 1.2]]); load('osiris', [[osiris, 1.42]]);
   load('farmer', [[shadufMan, MAN.scale], ...crew.map(r => [r, 1.06])]);
 }
